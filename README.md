@@ -456,6 +456,38 @@ bizflow/
 Source folders (`app`, `config`, `database`, `bin`) are blocked from direct web
 access by `.htaccess`.
 
+## Version control and backups
+
+The project is a git repository (branch `main`). These are never committed:
+
+- `config/secrets.php`, which holds passwords;
+- test output, which includes each run's test-account password;
+- scratch files;
+- database backups.
+
+Commit after each approved change.
+
+**Back up the database** before any change to real data, and before the
+defence:
+
+```
+php bin/backup-db.php
+```
+
+This saves `storage/backups/bizflow-YYYY-MM-DD-HHMMSS.sql` and keeps the newest
+10. The folder is blocked from the web and kept out of git, because backups
+hold real traders' transactions. Copy them somewhere safe, such as a USB stick
+kept by the owner.
+
+**Restore** a backup (this replaces the current data):
+
+```
+C:\xampp\mysql\bin\mysql.exe -u root bizflow < storage\backups\bizflow-....sql
+```
+
+A backup was checked by restoring it into a separate database: users,
+transactions, totals, fees and statement checks were identical.
+
 ---
 
 ## Deploying to the school server
