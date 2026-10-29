@@ -703,7 +703,7 @@ try {
   await p.go(B + '/login');
   check('U14', 'Log in page links to "Forgot your password?" (email code reset)', await p.eval("!!document.querySelector('.auth-card__forgot a[href$=\"/forgot-password\"]')"));
   // Administrator reset (command line).
-  const out = execFileSync(PHP, [path.join(APP, 'bin/reset-password.php'), EMAIL], { encoding: 'utf8' });
+  const out = execFileSync(PHP, [path.join(APP, 'bin/reset-password.php'), EMAIL], { encoding: 'utf8', env: { ...process.env, BIZFLOW_TEST: '1' } });
   const temp = (out.match(/Temporary password: (\S+)/) || [])[1] || '';
   check('U15', 'Administrator reset gives a temporary password and lifts the pause', temp.length >= 12 && +q1(`select count(*) from login_attempts where email='${EMAIL}'`) === 0, out.split('\n')[0]);
   check('U16', 'The temporary password signs in', (await signIn(temp)) === '/dashboard');

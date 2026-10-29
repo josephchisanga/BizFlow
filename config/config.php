@@ -91,4 +91,18 @@ if (is_file(__DIR__ . '/secrets.php')) {
     }
 }
 
+// ----- Test database (automated tests only) -----
+// The end-to-end tests never touch real traders' data. They use a separate
+// database, bizflow_test, and reach it only from this computer:
+//   - in XAMPP at http://localhost/bizflow-test (a second link to this folder),
+//   - or on PHP's built-in test server / test scripts started with BIZFLOW_TEST=1.
+// Nothing else can switch the database, and the name is fixed.
+$__script = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+$__local = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
+$__testRun = getenv('BIZFLOW_TEST') === '1' && in_array(PHP_SAPI, ['cli', 'cli-server'], true);
+if ($__testRun || ($__local && str_starts_with($__script, '/bizflow-test/'))) {
+    $config['db']['name'] = 'bizflow_test';
+}
+unset($__script, $__local, $__testRun);
+
 return $config;

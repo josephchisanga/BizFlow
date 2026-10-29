@@ -34,7 +34,7 @@ class Client {
   async token(p = '/dashboard') { const r = await this.get(p); return (r.body_.match(/name="_csrf" value="([^"]+)"/) || [])[1] || ''; }
   get sid() { return this.jar.bizflow_session; }
 }
-const loc = (r) => (r.headers.get('location') || '').replace(/^https?:\/\/[^/]+/, '').replace(/^\/bizflow/, '');
+const loc = (r) => (r.headers.get('location') || '').replace(/^https?:\/\/[^/]+/, '').replace(/^\/bizflow(-test)?/, '');
 const today = new Date().toISOString().slice(0, 10);
 
 async function signUp(c, email, name) {
@@ -167,7 +167,7 @@ try {
   const pt = await b.token('/profile');
   await b.post('/profile/update', { _csrf: pt, name: `B <b onmouseover=x>${'<script>window.__xss=4</script>'}`, phone: '097', business_name: `<img src=x onerror=window.__xss=5>` });
   const page = await launch(9404);
-  await page.send('Network.setCookie', { name: 'bizflow_session', value: b.sid, domain: 'localhost', path: '/bizflow' });
+  await page.send('Network.setCookie', { name: 'bizflow_session', value: b.sid, domain: 'localhost', path: new URL(B).pathname });
   const xssPages = ['/dashboard', '/transactions?period=all', '/reports?period=all', '/reports/statement?period=all', '/profile', '/transactions?q=%3Cscript%3Ewindow.__xss%3D6%3C%2Fscript%3E', '/reports?period=custom&from=%22%3E%3Cscript%3Ewindow.__xss%3D7%3C%2Fscript%3E'];
   const ran = [];
   for (const p_ of xssPages) {

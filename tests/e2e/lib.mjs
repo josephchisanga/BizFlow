@@ -11,16 +11,24 @@ export const FIX = path.join(HERE, 'fixtures');
 /** Screenshots, results and the test login go here (not part of the app). */
 export const OUT = path.join(HERE, 'output');
 export const APP = path.resolve(HERE, '../..');
-export const B = (process.env.BIZFLOW_URL || 'http://localhost/bizflow').replace(/\/$/, '');
+// Tests run BizFlow at its test address, which uses the separate bizflow_test
+// database (config/config.php), so real traders' data is never touched.
+export const B = (process.env.BIZFLOW_URL || 'http://localhost/bizflow-test').replace(/\/$/, '');
 export const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 export const PHP = process.env.PHP_PATH || 'C:/xampp/php/php.exe';
 fs.mkdirSync(path.join(OUT, 'shots'), { recursive: true });
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MYSQL = process.env.MYSQL_PATH || 'C:/xampp/mysql/bin/mysql.exe';
+/** The test database. The real one (bizflow) is refused outright. */
+export const TEST_DB = 'bizflow_test';
+if (!/\/bizflow-test$/.test(B) && !process.env.BIZFLOW_URL) throw new Error('Tests must use the test address');
 
-/** One SQL query against the BizFlow database; rows as arrays of strings. */
+// Make sure the test database exists and has the current tables (safe to repeat).
+execFileSync(PHP, [path.join(APP, 'bin/setup.php')], { env: { ...process.env, BIZFLOW_TEST: '1' }, stdio: 'ignore' });
+
+/** One SQL query against the TEST database; rows as arrays of strings. */
 export function q(sql) {
-  const out = execFileSync(MYSQL, ['-uroot', '-h127.0.0.1', '-N', '-B', 'bizflow', '-e', sql], { encoding: 'utf8' });
+  const out = execFileSync(MYSQL, ['-uroot', '-h127.0.0.1', '-N', '-B', TEST_DB, '-e', sql], { encoding: 'utf8' });
   return out.trim() === '' ? [] : out.trim().split('\n').map((l) => l.split('\t'));
 }
 export const q1 = (sql) => (q(sql)[0] || [])[0];
@@ -92,7 +100,7 @@ export class Page {
     const n = await this.send('DOM.querySelector', { nodeId: doc.root.nodeId, selector });
     await this.send('DOM.setFileInputFiles', { nodeId: n.nodeId, files });
   }
-  path() { return this.eval('location.pathname.replace(/^\\/bizflow/, "") + location.search'); }
+  path() { return this.eval('location.pathname.replace(/^\\/bizflow(-test)?/, "") + location.search'); }
   text() { return this.eval('document.body.innerText'); }
   flash() { return this.eval(`[...document.querySelectorAll('.alert')].filter(a => !a.hidden && a.offsetParent).map(a => a.textContent.trim()).join(' | ')`); }
   /** Errors since the last call (and clears them); the list is kept on lastErrors for the report. */

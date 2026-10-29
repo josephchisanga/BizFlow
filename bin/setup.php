@@ -37,6 +37,9 @@ try {
         throw new RuntimeException("Schema file not found: {$schemaPath}");
     }
     $sql = file_get_contents($schemaPath);
+    // The schema names the database `bizflow`; use the configured one instead
+    // (e.g. bizflow_test when BIZFLOW_TEST=1 sets up the test database).
+    $sql = str_replace('`bizflow`', '`' . str_replace('`', '', $db['name']) . '`', $sql);
 
     // Strip full-line SQL comments (-- ...) so they don't confuse splitting.
     $sql = preg_replace('/^\s*--.*$/m', '', $sql);

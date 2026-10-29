@@ -426,10 +426,28 @@ node tests/e2e/security.mjs
 node tests/e2e/password-reset.mjs
 ```
 
+**The tests never touch real data.** They use a separate database,
+`bizflow_test`, which they create and update themselves (`bin/setup.php` with
+`BIZFLOW_TEST=1`). They reach it in one of two ways:
+
+- **Under XAMPP** at `http://localhost/bizflow-test`, a second link to this
+  folder that is used only by requests from this computer. Create the link
+  once in PowerShell:
+
+  ```
+  New-Item -ItemType Junction -Path C:\xampp\htdocs\bizflow-test -Target "<this folder>"
+  ```
+
+- **On PHP's built-in test server**, started by the offline and password-reset
+  suites with `BIZFLOW_TEST=1`.
+
+The switch is in `config/config.php`: nothing else can change the database,
+and the test helpers refuse any other address.
+
 `password-reset.mjs` starts its own local SMTP test server (`tests/e2e/smtp-sink.mjs`,
 with a throwaway certificate from XAMPP's openssl) and checks the mail sender
 (STARTTLS, SSL, certificate checks, refused logins, server down) and the whole
-Forgot password journey. Each suite creates its test accounts and deletes them at the end. Results and phone-size
+Forgot password journey. Each suite creates its test accounts in the test database and deletes them at the end. Results and phone-size
 screenshots go to `tests/e2e/output/`. The latest results are in
 [docs/phase-9a-test-report.md](docs/phase-9a-test-report.md). `tests/` is for
 development only (blocked from the web, not needed on the server).

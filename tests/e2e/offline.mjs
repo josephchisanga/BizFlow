@@ -8,7 +8,7 @@ const { EMAIL, PW } = JSON.parse(fs.readFileSync(path.join(OUT, 'account.json'),
 const B = 'http://127.0.0.1:8765';
 let server = null;
 async function startServer() {
-  server = spawn(PHP, ['-S', '127.0.0.1:8765', path.join(HERE, 'router.php')], { cwd: APP, stdio: 'ignore' });
+  server = spawn(PHP, ['-S', '127.0.0.1:8765', path.join(HERE, 'router.php')], { cwd: APP, stdio: 'ignore', env: { ...process.env, BIZFLOW_TEST: '1' } });
   for (let i = 0; i < 40; i++) { try { await fetch(B + '/api/health'); return; } catch {} await sleep(250); }
 }
 const stopServer = () => { server.kill(); return sleep(800); };
