@@ -1,0 +1,52 @@
+# BizFlow, Apache configuration (XAMPP)
+
+# Do not list directory contents.
+Options -Indexes
+
+# Route all requests that are not real files/directories to the front controller.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Send every visitor to the encrypted (https://) address. Turn this on only
+    # on a server that has an SSL certificate: remove the "#" from the next two
+    # lines. Leave it off on XAMPP/localhost.
+    # RewriteCond %{HTTPS} !=on
+    # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Send everything except existing files/dirs to index.php
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# Block direct web access to server-side folders and dotfiles.
+RedirectMatch 403 (?i)^/.*/(app|config|database|bin|tests|views|docs|storage|marketing-photos-original)/
+<FilesMatch "(?i)\.(sql|md|ini|log|dist|lock)$">
+    Require all denied
+</FilesMatch>
+# Hidden files such as .gitignore and .env.
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+# Compress text files (pages, CSS, JavaScript, calendar files) for slow mobile
+# data. Works when Apache's mod_deflate AND mod_filter are enabled (on XAMPP:
+# remove the "#" before "LoadModule deflate_module" and "LoadModule
+# filter_module" in apache/conf/httpd.conf and restart Apache). Pages are also
+# compressed by PHP itself, so they are small either way.
+<IfModule mod_deflate.c>
+    # AddOutputFilterByType comes from mod_filter: without this check, a server
+    # with mod_deflate on but mod_filter off answers every page with error 500.
+    <IfModule mod_filter.c>
+        AddOutputFilterByType DEFLATE text/html text/css text/plain text/calendar application/javascript text/javascript application/json image/svg+xml
+    </IfModule>
+</IfModule>
+
+# Basic security headers (Apache side; app also sets some).
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "same-origin"
+    # Tell browsers to keep using https:// for a year once the site is served securely.
+    Header always set Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on'"
+</IfModule>

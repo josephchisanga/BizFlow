@@ -1,0 +1,5 @@
+Bundled locally so screenshots are read on the phone (no internet service, no API key).
+tesseract.js 5.1.1        (Apache-2.0)  dist/tesseract.min.js, dist/worker.min.js
+tesseract.js-core 5.1.1   (Apache-2.0)  tesseract-core-simd-lstm.wasm.js, tesseract-core-lstm.wasm.js
+@tesseract.js-data/eng 1.0.0 (MIT)      4.0.0_best_int/eng.traineddata.gz
+Source: official npm packages (npm pack). These files never change; to upgrade, replace them all.

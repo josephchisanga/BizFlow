@@ -1,0 +1,79 @@
+<?php /** "Your data and privacy", plain-English explanation for traders. */ ?>
+<section class="section">
+  <div class="container narrow privacy">
+    <h1 class="privacy__title">Your data and privacy</h1>
+    <p class="privacy__lead">
+      BizFlow helps you keep records of your business money. This page explains,
+      in simple words, what we keep, what we never ask for, and how your
+      information is protected.
+    </p>
+
+    <div class="privacy__promise">
+      <strong>We will never ask for your mobile money PIN</strong> or your Airtel /
+      MTN password. BizFlow cannot move, send or withdraw your money. If anyone
+      asks for your PIN in BizFlow's name, do not give it.
+    </div>
+
+    <h2>What BizFlow keeps</h2>
+    <ul>
+      <li><strong>Your account:</strong> your name, email and password. Your mobile number and business name are optional.</li>
+      <li><strong>The transactions you enter:</strong> date, amount, provider (Airtel or MTN), whether it is business or personal, and any reference or note you choose to add.</li>
+      <li><strong>Statement checks:</strong> when you import a PDF statement, its period, opening and closing balance, and whether BizFlow's figures matched it.</li>
+      <li><strong>Failed sign-in attempts:</strong> the email used and the time, kept for one day only, to stop people guessing passwords.</li>
+    </ul>
+    <p>That is all. We keep only what is needed to give you your records and reports.</p>
+
+    <h2>What BizFlow does not do</h2>
+    <ul>
+      <li>We do not connect to your Airtel or MTN account, and we do not read your SMS messages.</li>
+      <li>When you upload a PDF statement or screenshots, they are read <strong>on your own phone or computer</strong>. The files themselves are never uploaded or kept; only the transactions you choose to save go to your account.</li>
+      <li>We do not sell or share your information with anyone, and we do not show adverts.</li>
+      <li>We do not track you on other websites. BizFlow uses one cookie only, to keep you signed in.</li>
+      <li>BizFlow does not connect to your WhatsApp or Facebook and does not track your posts or your customers.</li>
+    </ul>
+
+    <h2>Who can see your records</h2>
+    <ul>
+      <li>Only you, after signing in with your email and password. Other traders can never see your records.</li>
+      <li>Reports and statements are shared only when <strong>you</strong> print them or save them as PDF and give them to someone, for example a bank.</li>
+      <li>The people who run the BizFlow server can reach the database to keep it working. They must not look at your records except to fix a problem.</li>
+    </ul>
+
+    <h2>How your information is protected</h2>
+    <ul>
+      <li><strong>Passwords are scrambled (hashed)</strong> before they are saved. Nobody, not even BizFlow staff, can read your password.</li>
+      <li><strong>Secure connection:</strong> when the address starts with <strong>https://</strong> and shows a padlock, everything between your phone and BizFlow is encrypted.</li>
+      <li><strong>Password guessing is blocked:</strong> after 5 wrong passwords in 15 minutes, signing in to that account is paused for 15 minutes.</li>
+      <li>Every form is protected so other websites cannot send things to your account.</li>
+    </ul>
+
+    <h2>Using BizFlow without internet</h2>
+    <p>
+      If you add a transaction while offline, it is saved <strong>on your phone</strong>
+      until the internet returns, then sent to your account and removed from the phone.
+      When you sign out, the saved copy of the page is removed. If you share your phone,
+      sign out after use.
+    </p>
+
+    <h2>Your choices</h2>
+    <ul>
+      <li>You can change your name, mobile number and business name on your <strong>Profile</strong> page.</li>
+      <li>You can edit or delete any transaction.</li>
+      <li>You can <strong>delete your account</strong> from the Profile page. This permanently removes your account and all your transactions.</li>
+    </ul>
+
+    <p class="privacy__small">
+      BizFlow aims to handle personal information in line with Zambia's Data
+      Protection Act No. 3 of 2021.
+    </p>
+
+    <p>
+      <?php if (\App\Auth::check()): ?>
+        <a class="btn btn--primary" href="<?= e(url('dashboard')) ?>">Back to BizFlow</a>
+      <?php else: ?>
+        <a class="btn btn--primary" href="<?= e(url('register')) ?>">Create an account</a>
+        <a class="btn btn--ghost" href="<?= e(url('login')) ?>">Sign in</a>
+      <?php endif; ?>
+    </p>
+  </div>
+</section>

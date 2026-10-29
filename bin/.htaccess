@@ -1,0 +1,2 @@
+# Deny all direct web access to application source files.
+Require all denied

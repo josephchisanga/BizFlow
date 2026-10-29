@@ -1,0 +1,14 @@
+# BizFlow static files (CSS, JavaScript, fonts, images).
+#
+# Keep them on the phone for a year so repeat visits do not download them or
+# even ask the server again. This is safe because every page links them with a
+# version stamp (?v=<file time>, see asset() in app/helpers.php): when a file
+# changes, its address changes and the phone fetches the new copy. Font files
+# never change (to update one, give it a new file name).
+<IfModule mod_headers.c>
+    Header set Cache-Control "public, max-age=31536000, immutable"
+</IfModule>
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresDefault "access plus 1 year"
+</IfModule>

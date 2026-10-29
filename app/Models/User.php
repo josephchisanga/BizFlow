@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Database;
+
+/**
+ * User model, data access for the `users` table.
+ */
+final class User
+{
+    /** Find a user by email (case-insensitive), or null. */
+    public static function findByEmail(string $email): ?array
+    {
+        return Database::first(
+            'SELECT * FROM users WHERE email = ? LIMIT 1',
+            [strtolower(trim($email))]
+        );
+    }
+
+    /** Find a user by id, or null. */
+    public static function findById(int $id): ?array
+    {
+        return Database::first('SELECT * FROM users WHERE id = ? LIMIT 1', [$id]);
+    }
+
+    /** True when an account already uses this email. */
+    public static function emailExists(string $email): bool
+    {
+        return self::findByEmail($email) !== null;
+    }
+
+    /**
+     * Create a new user with a securely hashed password.
+     * @return int the new user's id
+     */
+    public static function create(string $name, string $email, string $plainPassword, ?string $businessName = null, ?string $phone = null): int
+    {
+        $hash = password_hash($plainPassword, PASSWORD_DEFAULT);
+
+        return Database::insert(
+            'INSERT INTO users (name, email, phone, password_hash, business_name)
+             VALUES (?, ?, ?, ?, ?)',
+            [
+                trim($name),
+                strtolower(trim($email)),
+                self::clean($phone),
+                $hash,
+                self::clean($businessName),
+            ]
+        );
+    }
+
+    /** Update the editable profile fields (name, phone, business name). */
+    public static function updateProfile(int $id, string $name, ?string $phone, ?string $businessName): int
+    {
+        return Database::run(
+            'UPDATE users SET name = ?, phone = ?, business_name = ? WHERE id = ?',
+            [trim($name), self::clean($phone), self::clean($businessName), $id]
+        );
+    }
+
+    /** Set a new password (stored only as a hash). */
+    public static function updatePassword(int $id, string $plainPassword): int
+    {
+        return Database::run(
+            'UPDATE users SET password_hash = ? WHERE id = ?',
+            [password_hash($plainPassword, PASSWORD_DEFAULT), $id]
+        );
+    }
+
+    /** Permanently delete an account; its transactions go with it (ON DELETE CASCADE). */
+    public static function delete(int $id): int
+    {
+        return Database::run('DELETE FROM users WHERE id = ?', [$id]);
+    }
+
+    /** Normalise an optional string: trimmed value, or null when empty. */
+    private static function clean(?string $value): ?string
+    {
+        return ($value !== null && trim($value) !== '') ? trim($value) : null;
+    }
+
+    /** Verify a plaintext password against the stored hash. */
+    public static function verifyPassword(array $user, string $plainPassword): bool
+    {
+        return isset($user['password_hash'])
+            && password_verify($plainPassword, $user['password_hash']);
+    }
+}

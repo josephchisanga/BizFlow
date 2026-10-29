@@ -1,0 +1,2 @@
+# Development-only originals, never serve these over the web.
+Require all denied

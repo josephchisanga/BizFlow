@@ -1,0 +1,23 @@
+# --- Secrets: never commit or submit these ---
+config/secrets.php
+
+# --- Runtime / uploads / logs ---
+storage/uploads/*
+!storage/uploads/.gitkeep
+*.log
+
+# --- Database backups: they hold real traders' transactions (bin/backup-db.php) ---
+storage/backups/
+
+# --- Test output (includes each run's test-account password) and scratch files ---
+tests/e2e/output/
+bin/scratch/
+
+# --- OS / editor cruft ---
+Thumbs.db
+.DS_Store
+.idea/
+.vscode/
+
+# --- Local demo account for screenshot capture (bin/capture-screens.mjs) ---
+bin/demo-account.json
