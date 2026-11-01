@@ -40,7 +40,7 @@ and 454 transactions. Full details are in `docs/phase-9a-test-report.md` and
 | Feature | How it was verified |
 |---|---|
 | Sign up, log in, log out, idle sign-out, change password, delete account | Main suite (account and profile checks); security suite (sessions, password guessing paused after 5 tries) |
-| Sign-up in three steps, with the email or phone confirmed by a 4-digit code | Main suite A2a–A4b and A7 (codes read from the test logs). **Real email** sent through Gmail on 1 November and delivered. **Real SMS:** the Bluepeak key, account and K15 balance were confirmed, but Bluepeak answered 503 "temporarily unable to send" and nothing was charged |
+| Sign-up in three steps, with the email or phone confirmed by a 4-digit code | Main suite A2a–A4b and A7 (codes read from the test logs). **Real email** sent through Gmail on 1 November and delivered. **Real SMS:** a first attempt got 503 "temporarily unable to send" from Bluepeak (nothing charged); a later test text was accepted and marked "sent" by Bluepeak on 1 November at 19:42, charged K0.90 (P12) |
 | Password reset by email | Password-reset suite, 45 checks, with a mail server the test starts locally |
 | Manual entry: direction (money in / money out) and fee | Main suite: saved fee and live preview compared for each operation; agent-till entries (AG5) |
 | Fee calculation: Airtel tariff of 4 January 2026, levy split out | Main suite I20, I23–I25, K1–K6. Tables compared with Airtel's official tariff guide |
@@ -73,7 +73,7 @@ and 454 transactions. Full details are in `docs/phase-9a-test-report.md` and
 | P9 | MTN typed-entry fees are BizFlow's own table, because MTN publishes no tariff online. The MTN balance check works out the opening balance from the rows, so it is weaker than Airtel's. | **Limitation:** to be stated in the thesis |
 | P10 | Test runs sent real emails through the Gmail account, because `secrets.php` overrode the tests' settings. | **Fixed (1 November):** test runs use the log files or their own local mail server |
 | P11 | Report checks R5 and R14 failed from 1 November: they expected last month to hold only one K2,000 sale, but the made-up statements have October 2026 rows. A mistake in the tests, not in BizFlow. | **Fixed (1 November):** the checks compare with the database |
-| P12 | Real SMS delivery is not yet confirmed: Bluepeak answered 503 "temporarily unable to send" on 1 November. The setup and code match Bluepeak's documentation; the cause is on Bluepeak's side. | **Open, outside BizFlow.** Ask Bluepeak to check the account's gateway phone, then send one test with `bin/send-test-sms.php` |
+| P12 | Real SMS delivery was not confirmed: Bluepeak answered 503 "temporarily unable to send" on 1 November. The setup and code match Bluepeak's documentation; the cause was on Bluepeak's side. | **Fixed (1 November).** A later test text through `bin/send-test-sms.php` was accepted, marked "sent" by Bluepeak and charged K0.90 (one message). The SMS timeout is now 30 seconds, because this network sometimes takes over 20 seconds to reach Bluepeak |
 
 ## 4. Still needs testing
 
@@ -84,7 +84,6 @@ and 454 transactions. Full details are in `docs/phase-9a-test-report.md` and
   real agent layout has been seen.
 - Real older-layout Airtel statements, multi-page statements, scanned PDFs,
   and MTN screenshots.
-- Real SMS delivery (P12). Real email delivery was confirmed on 1 November.
 - HTTPS deployment on the school server, including the secure cookie setting.
 - Many users at once.
 - Accessibility with a screen reader.
@@ -100,7 +99,7 @@ and 454 transactions. Full details are in `docs/phase-9a-test-report.md` and
 | P6, privacy page | **Done** |
 | P7, test reports | **Done** |
 | P8 and P9, thesis | **Still to do, in the thesis text:** state the limits on older data, MTN tariffs and the MTN balance check |
-| P12, SMS | **Waiting on Bluepeak** |
+| P12, SMS | **Done.** A real test text was sent |
 
 ## 6. What the thesis can and cannot claim
 
@@ -110,7 +109,7 @@ and 454 transactions. Full details are in `docs/phase-9a-test-report.md` and
 | Fees per Airtel's 4 January 2026 tariff, with the levy shown separately | **User acceptance**: no trials with traders yet |
 | Duplicate detection, and reconciliation with the statement's closing balance | **Improved loan access**: no evidence |
 | 344 automated checks passing (main, security, offline and password-reset suites, 1 November 2026) | **Comprehensive security compliance**: 71 automated checks, not an audit or certification |
-| Sign-up confirmed by an email code, and password reset by email, with real delivery shown | **Working SMS delivery**: built and set up, but no real text delivered yet (P12) |
+| Sign-up confirmed by an email or SMS code, and password reset by email, with a real email and a real text sent | **Proof a text reached the handset**: Bluepeak's "sent" means the mobile network accepted it; it gives no delivery receipt |
 
 ## How to reproduce
 

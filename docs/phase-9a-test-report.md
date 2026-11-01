@@ -512,9 +512,11 @@ was investigated and all were mistakes in the test script, not in BizFlow:
   real Airtel and one real MTN statement (see the audit report). Real
   screenshots, multi-page and scanned statements, and real agent-till
   statements were not tested.
-- Sign-up codes by SMS were tested with the log file only. On 1 November the
-  Bluepeak account, key and balance were confirmed, but Bluepeak answered
-  "temporarily unable to send" (503), so no real text has been delivered yet.
+- In the automated tests, sign-up codes by SMS go to a log file. A real text
+  was sent separately on 1 November with `bin/send-test-sms.php`: Bluepeak
+  accepted it and marked it "sent" (accepted by the mobile network; Bluepeak
+  gives no handset delivery receipt). A first attempt that day got
+  "temporarily unable to send" (503) from Bluepeak, and nothing was charged.
 - Testing was on the local XAMPP server. The school server is covered in
   Phase 9c (deployment).
 - Security beyond normal use is covered in Phase 9b.
