@@ -27,7 +27,8 @@ harmful file could see, change or delete a trader's records, and fixes them.
    database (`bizflow_test`); the real database stayed at 4 users and 454
    transactions.
 3. **Re-test (1 November 2026):** the security tests (71 checks) and all
-   Phase 9a tests (273 checks, including 45 on password reset) were run again.
+   Phase 9a tests (287 checks, including 59 on password reset by email or SMS)
+   were run again.
    All passed.
 
 ## 3. What was already secure
@@ -80,7 +81,7 @@ Each check lists what was tested, the result, and the evidence the test recorded
 
 | ID | What was checked | Result | Evidence |
 |---|---|---|---|
-| S1 | Sign-in cookie cannot be read by page scripts, is not sent from other sites, and is kept to BizFlow | Pass | bizflow_session=lqc4v90efe7n0dd7j3vc7fiqam; path=/bizflow-test; HttpOnly; SameSite=Lax |
+| S1 | Sign-in cookie cannot be read by page scripts, is not sent from other sites, and is kept to BizFlow | Pass | bizflow_session=bdfik69m8m226vd7cqu1cg0fo8; path=/bizflow-test; HttpOnly; SameSite=Lax |
 | S2 | A new session id is issued at sign-in (stops session fixation) | Pass |  |
 | S3 | A made-up session id is never accepted (the server issues its own) | Pass |  |
 | S4 | Over HTTPS the sign-in cookie is marked Secure (sent over HTTPS only) | Pass |  |

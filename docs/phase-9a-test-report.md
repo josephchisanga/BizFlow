@@ -6,11 +6,11 @@
 | **Developer** | Joseph Chisanga |
 | **Phase** | 9a, Testing (Phase 9: Testing, security, deployment) |
 | **Date** | First run 16 October 2026; updated with a full re-run on 1 November 2026 |
-| **Result** | **273 of 273 checks passed**, 0 failed (main 216, offline 12, password reset 45) |
+| **Result** | **287 of 287 checks passed**, 0 failed (main 216, offline 12, password reset 59) |
 
 This version replaces the 16 October report (137 checks). Since then BizFlow
 gained balance checks against Airtel and MTN statements, agent-till imports,
-sign-up with an email or SMS code, and password reset by email, and the tests
+sign-up with an email or SMS code, and password reset by email or SMS, and the tests
 grew with them.
 The audit of 29 October (`docs/audit-report.md`) lists the faults found along
 the way and how each was fixed.
@@ -89,8 +89,8 @@ The tests are kept in `tests/e2e/` and can be run again (see section 8).
 | Profile and deleting an account | 6 | 25 | 25 |
 | Offline entry (weak or no network) | 4 | 12 | 12 |
 | Sending email (SMTP) | 6 | 9 | 9 |
-| Forgot password: the whole journey | 6 | 36 | 36 |
-| **Total** | | **273** | **273** |
+| Forgot password: the whole journey (email or SMS) | 6 | 50 | 50 |
+| **Total** | | **287** | **287** |
 
 The full security check (71 more checks, all passed) is in the Phase 9b report.
 
@@ -109,7 +109,7 @@ Each check lists what was tested, the result, and the evidence the test recorded
 | P4 | Slideshow arrow moves to the next slide | Pass |  |
 | P5 | All four "How it works" screenshots load | Pass |  |
 | P6 | Privacy page loads | Pass |  |
-| P7 | Health check answers | Pass | {"status":"ok","timestamp":"2026-11-01T18:50:16+02:00","php":"8.2.12","database":{"ok":true}} |
+| P7 | Health check answers | Pass | {"status":"ok","timestamp":"2026-11-01T20:21:15+02:00","php":"8.2.12","database":{"ok":true}} |
 | P8 | Unknown address shows a friendly "not found" page | Pass |  |
 | P9 | No browser errors on public pages | Pass |  |
 
@@ -148,13 +148,13 @@ Each check lists what was tested, the result, and the evidence the test recorded
 | T1 | Add transaction menu has Type it in, Upload photos, Upload PDF | Pass | Type it in / Upload photos / screenshots / Upload PDF statement / Type it in / Upload photos / screenshots / Upload PDF statement |
 | T2 | An incomplete form is stopped with a clear message, nothing saved | Pass | Please choose the network: Airtel or MTN. |
 | T2b | Typing offers Money received, Cash out, Send money and Payment (bills, airtime, shops) | Pass |  |
-| T3 | Money received (K1,500 Airtel) is saved as money in with no fee | Pass | 1267,income,Deposit,business,1500.00,0.00,Airtel Money,2026-11-01 |
+| T3 | Money received (K1,500 Airtel) is saved as money in with no fee | Pass | 1352,income,Deposit,business,1500.00,0.00,Airtel Money,2026-11-01 |
 | T4 | Before saving, the form shows "money in" and the fee | Pass | {"dir":"Income (money in)","fee":"K 0.00"} |
-| T5 | Cash out (K600 MTN) is money out with the network fee worked out (K20) | Pass | 1268,expense,Withdraw,business,600.00,20.00,MTN Money,2026-11-01 preview K 20.00 |
-| T6 | Send money is saved as money out with its fee | Pass | 1269,expense,Send,business,400.00,1.60,Airtel Money,2026-11-01 |
-| T7 | Money sent for yourself (school fees) is saved as Personal | Pass | 1270,expense,Send,personal,120.00,0.58,MTN Money,2026-11-01 |
-| T8 | On an agent till, a deposit counts the other way (money out), shown before saving | Pass | 1271,expense,Deposit,business,300.00,0.00,MTN Money,2026-11-01 Expense (money out) |
-| T9 | A transaction can be dated in an earlier month | Pass | 1272,income,Deposit,business,2000.00,0.00,Airtel Money,2026-10-12 |
+| T5 | Cash out (K600 MTN) is money out with the network fee worked out (K20) | Pass | 1353,expense,Withdraw,business,600.00,20.00,MTN Money,2026-11-01 preview K 20.00 |
+| T6 | Send money is saved as money out with its fee | Pass | 1354,expense,Send,business,400.00,1.60,Airtel Money,2026-11-01 |
+| T7 | Money sent for yourself (school fees) is saved as Personal | Pass | 1355,expense,Send,personal,120.00,0.58,MTN Money,2026-11-01 |
+| T8 | On an agent till, a deposit counts the other way (money out), shown before saving | Pass | 1356,expense,Deposit,business,300.00,0.00,MTN Money,2026-11-01 Expense (money out) |
+| T9 | A transaction can be dated in an earlier month | Pass | 1357,income,Deposit,business,2000.00,0.00,Airtel Money,2026-10-12 |
 | T10 | A date in the future is refused | Pass | The date cannot be in the future. |
 
 ### Transactions list, edit, delete
@@ -173,9 +173,9 @@ Each check lists what was tested, the result, and the evidence the test recorded
 | L10 | Editing an amount saves it and recalculates the fee | Pass | 450.00,1.60 |
 | L11 | Deleting asks first, then removes the transaction | Pass |  |
 | L12 | More than 15 transactions are split into pages | Pass | 2 page links |
-| L14 | A typed bill payment (K350) is saved as Payment, money out, with no network fee | Pass | 1285,expense,Payment,business,350.00,0.00,Airtel Money,2026-11-01 |
+| L14 | A typed bill payment (K350) is saved as Payment, money out, with no network fee | Pass | 1370,expense,Payment,business,350.00,0.00,Airtel Money,2026-11-01 |
 | L15 | Before saving, the form shows a Payment as money out with K 0.00 fee | Pass | {"dir":"Expense (money out)","fee":"K 0.00"} |
-| L16 | A Payment stays money out with no fee even on an agent till | Pass | 1286,expense,Payment,business,2000.00,0.00,MTN Money,2026-11-01 |
+| L16 | A Payment stays money out with no fee even on an agent till | Pass | 1371,expense,Payment,business,2000.00,0.00,MTN Money,2026-11-01 |
 | L13 | No browser errors on transaction pages | Pass |  |
 
 ### Dashboard
@@ -241,7 +241,7 @@ Each check lists what was tested, the result, and the evidence the test recorded
 | AG2 | Agent till import: the agent cashing out itself is kept but marked to check, and the check matches the K562 closing balance | Pass | Payment/expense/205.00/0.00/unclassified \| Imported 7 transactions, charges added automatically. Checked against the Airtel statement: its closing balance of K 562.00 matches BizFlow ✓ |
 | AG3 | Agent till Profit & loss: K422.74 income, profit K62.00 (what the wallet really gained) | Pass |  |
 | AG4 | A row saved the wrong way round is caught by the statement check (BizFlow K -100 vs statement K 100) | Pass | Imported 1 transaction, charges added automatically. Please check: the Airtel statement closes at K 100.00, but the rows in BizFlow give - K 100.00 (a difference of K 200.00). Look for rows marked "ch |
-| AG5 | Typed on an agent till: a customer cash-out (K500) is income with no fee to the agent, also in the live preview | Pass | 1326,income,Withdraw,business,500.00,0.00,Airtel Money,2024-05-21 preview K 0.00 |
+| AG5 | Typed on an agent till: a customer cash-out (K500) is income with no fee to the agent, also in the live preview | Pass | 1411,income,Withdraw,business,500.00,0.00,Airtel Money,2024-05-21 preview K 0.00 |
 | PS1 | The PDF upload asks whether the statement is for the business (Business chosen unless changed) | Pass | business*,personal |
 | PS2 | Imported as Personal: all 7 rows are Personal, kept out of the Profit & loss, and the Personal list opens | Pass | personal,personal,personal,personal,personal,personal,personal \| /transactions?scope=personal \| Imported 7 transactions, charges added automatically. They were saved as Personal, so they are kept ou |
 | PS3 | Changing one imported row to Business moves just that row into the Profit & loss (K300 income) | Pass | business |
@@ -285,9 +285,9 @@ Each check lists what was tested, the result, and the evidence the test recorded
 
 | ID | What was checked | Result | Evidence |
 |---|---|---|---|
-| F1 | Download PDF gives BizFlow-Summary-All-time.pdf within 5 seconds, page stays open | Pass | BizFlow-Summary-All-time.pdf 0.182s |
-| F2 | Download PDF gives BizFlow-Statement-All-time.pdf within 5 seconds, page stays open | Pass | BizFlow-Statement-All-time.pdf 0.141s |
-| F3 | Download PDF gives BizFlow-Profit-and-loss-November-2026.pdf within 5 seconds, page stays open | Pass | BizFlow-Profit-and-loss-November-2026.pdf 0.284s |
+| F1 | Download PDF gives BizFlow-Summary-All-time.pdf within 5 seconds, page stays open | Pass | BizFlow-Summary-All-time.pdf 0.167s |
+| F2 | Download PDF gives BizFlow-Statement-All-time.pdf within 5 seconds, page stays open | Pass | BizFlow-Statement-All-time.pdf 0.154s |
+| F3 | Download PDF gives BizFlow-Profit-and-loss-November-2026.pdf within 5 seconds, page stays open | Pass | BizFlow-Profit-and-loss-November-2026.pdf 0.133s |
 | F4 | No browser errors on Reports | Pass |  |
 
 ### Marketing
@@ -341,9 +341,9 @@ Each check lists what was tested, the result, and the evidence the test recorded
 |---|---|---|---|
 | V/dashboard | Slow 3G-like phone: /dashboard usable in under 5 s | Pass | 1.0 s to use, 1.8 s fully loaded, 247 KB |
 | V/transactions | Slow 3G-like phone: /transactions usable in under 5 s | Pass | 1.1 s to use, 1.9 s fully loaded, 259 KB |
-| V/transactions/create | Slow 3G-like phone: /transactions/create usable in under 5 s | Pass | 1.0 s to use, 1.9 s fully loaded, 263 KB |
-| V/reports | Slow 3G-like phone: /reports usable in under 5 s | Pass | 1.0 s to use, 1.6 s fully loaded, 221 KB |
-| V/marketing | Slow 3G-like phone: /marketing usable in under 5 s | Pass | 1.0 s to use, 1.6 s fully loaded, 249 KB |
+| V/transactions/create | Slow 3G-like phone: /transactions/create usable in under 5 s | Pass | 1.1 s to use, 1.9 s fully loaded, 263 KB |
+| V/reports | Slow 3G-like phone: /reports usable in under 5 s | Pass | 1.0 s to use, 1.7 s fully loaded, 258 KB |
+| V/marketing | Slow 3G-like phone: /marketing usable in under 5 s | Pass | 1.0 s to use, 1.6 s fully loaded, 213 KB |
 
 ### Profile and deleting an account
 
@@ -387,7 +387,7 @@ Each check lists what was tested, the result, and the evidence the test recorded
 | O6 | Nothing reached the server while offline | Pass |  |
 | O7 | When the network returns, waiting entries are sent by themselves | Pass | 2 saved |
 | O8 | Each entry is saved once with its fee worked out | Pass |  |
-| O9 | Sending the same entry twice saves it only once | Pass | {"ok":true,"id":1350,"duplicate":true} |
+| O9 | Sending the same entry twice saves it only once | Pass | {"ok":true,"id":1435,"duplicate":true} |
 | O10 | Online, saving goes straight through with the usual message | Pass |  |
 | O11 | Signing out removes the page saved on the phone | Pass |  |
 | O12 | Offline after signing out, no account details are shown | Pass |  |
@@ -438,6 +438,20 @@ Each check lists what was tested, the result, and the evidence the test recorded
 | F25 | The reset cannot be used a second time | Pass |  |
 | F26 | The old password no longer works | Pass |  |
 | F27 | The new password works | Pass |  |
+| S1 | Forgot password offers email or SMS, and shows only the box for the chosen way | Pass | email then phone |
+| S2 | A number that is not a mobile number is pointed out | Pass |  |
+| S3 | A number with no account gets the same kind of answer, and no text is sent | Pass | If an account uses that number, we have texted it a 4-digit code. It works for 10 minutes. |
+| S4 | For the number on an account a code is texted (typed as 097..., matched to +260...) | Pass | 4332 |
+| S5 | The page shows the same message as for an unknown number (no hint who has an account) | Pass |  |
+| S6 | The page shows where the text went without the full number | Pass |  |
+| S7 | The text says it is a password reset code, how long it works, and not to share it | Pass |  |
+| S8 | The texted code opens "Choose a new password" | Pass |  |
+| S9 | The new password set after a texted code works | Pass |  |
+| S10 | Profile refuses a mobile number another account already uses | Pass |  |
+| S11 | Profile saves a number typed with spaces in the +260 form | Pass |  |
+| S12 | Profile refuses something that is not a mobile number | Pass |  |
+| S13 | Sign-up refuses a mobile number another account already uses | Pass |  |
+| S14 | A number shared by two accounts gets no code (same message shown) | Pass |  |
 | F28 | At most 3 codes an hour are emailed for one account (the 4th request sends nothing) | Pass | 3 emails |
 | F29 | The 4th request still shows the same message (no hint) | Pass |  |
 | F28b | After 15 wrong code tries in a day, no new code is emailed (same message shown) | Pass |  |
@@ -458,9 +472,9 @@ faster, because BizFlow keeps its style and script files on the phone.
 |---|---|---|---|
 | /dashboard | 1.0 s | 1.8 s | 247 KB |
 | /transactions | 1.1 s | 1.9 s | 259 KB |
-| /transactions/create | 1.0 s | 1.9 s | 263 KB |
-| /reports | 1.0 s | 1.6 s | 221 KB |
-| /marketing | 1.0 s | 1.6 s | 249 KB |
+| /transactions/create | 1.1 s | 1.9 s | 263 KB |
+| /reports | 1.0 s | 1.7 s | 258 KB |
+| /marketing | 1.0 s | 1.6 s | 213 KB |
 
 PDF downloads (Summary, Statement and Profit & loss) each arrived in under a
 third of a second (PDF download checks F1 to F3). The Statement PDF is drawn directly rather than laid
@@ -512,8 +526,9 @@ was investigated and all were mistakes in the test script, not in BizFlow:
   real Airtel and one real MTN statement (see the audit report). Real
   screenshots, multi-page and scanned statements, and real agent-till
   statements were not tested.
-- In the automated tests, sign-up codes by SMS go to a log file. A real text
-  was sent separately on 1 November with `bin/send-test-sms.php`: Bluepeak
+- In the automated tests, sign-up and password-reset codes by SMS go to a log
+  file. A real text was sent separately on 1 November with
+  `bin/send-test-sms.php`: Bluepeak
   accepted it and marked it "sent" (accepted by the mobile network; Bluepeak
   gives no handset delivery receipt). A first attempt that day got
   "temporarily unable to send" (503) from Bluepeak, and nothing was charged.

@@ -27,8 +27,8 @@ the same before and after every run.
 | `tests/e2e/main.mjs`: accounts, entry, imports, reports, PDFs, phone size, speed | 210 / 210 passed | **216 / 216 passed** |
 | `tests/e2e/security.mjs` | 71 / 71 passed | **71 / 71 passed** |
 | `tests/e2e/offline.mjs` | 12 / 12 passed | **12 / 12 passed** |
-| `tests/e2e/password-reset.mjs` | 6 / 17 passed (P3) | **45 / 45 passed** |
-| **Total** | 299 / 310 | **344 / 344** |
+| `tests/e2e/password-reset.mjs` | 6 / 17 passed (P3) | **59 / 59 passed** |
+| **Total** | 299 / 310 | **358 / 358** |
 
 The main and password-reset suites grew with the new sign-up (email or phone
 confirmed with a code) and the fixes below. The real database stayed at 4 users
@@ -41,7 +41,7 @@ and 454 transactions. Full details are in `docs/phase-9a-test-report.md` and
 |---|---|
 | Sign up, log in, log out, idle sign-out, change password, delete account | Main suite (account and profile checks); security suite (sessions, password guessing paused after 5 tries) |
 | Sign-up in three steps, with the email or phone confirmed by a 4-digit code | Main suite A2a–A4b and A7 (codes read from the test logs). **Real email** sent through Gmail on 1 November and delivered. **Real SMS:** a first attempt got 503 "temporarily unable to send" from Bluepeak (nothing charged); a later test text was accepted and marked "sent" by Bluepeak on 1 November at 19:42, charged K0.90 (P12) |
-| Password reset by email | Password-reset suite, 45 checks, with a mail server the test starts locally |
+| Password reset by email or SMS | Password-reset suite, 59 checks: email through a mail server the test starts locally, SMS through the test log (S1–S14), including numbers matched however they are typed and one number per account |
 | Manual entry: direction (money in / money out) and fee | Main suite: saved fee and live preview compared for each operation; agent-till entries (AG5) |
 | Fee calculation: Airtel tariff of 4 January 2026, levy split out | Main suite I20, I23–I25, K1–K6. Tables compared with Airtel's official tariff guide |
 | Airtel PDF import, current layout | Made-up sample in tests (I18–I21, N1). **Real statement (1–21 Oct 2026):** 27/27 rows read, K1,897.74 in and K2,153.00 out, equal to Airtel's own totals, with 27/27 transaction IDs |
@@ -64,11 +64,11 @@ and 454 transactions. Full details are in `docs/phase-9a-test-report.md` and
 |---|---|---|
 | P1 | Agent-till imports recorded money in as spending, and charged the customer's fee to the agent. The balance check could not detect this. | **Fixed and tested** (AG1–AG5). The check now counts rows the way the Statement does. |
 | P2 | Every PDF import was saved as Business, so personal money counted as business. | **Fixed and tested** (PS1–PS3) |
-| P3 | Password-reset email fails: the mail server rejects the saved login, and the password-reset tests cannot run while `secrets.php` overrides their settings. | **Fixed and tested (1 November).** A Gmail app password for bizflow07@gmail.com works and a real email was delivered. Test runs ignore `secrets.php` for mail and SMS. A short network drop is retried once. 45 / 45 checks |
+| P3 | Password-reset email fails: the mail server rejects the saved login, and the password-reset tests cannot run while `secrets.php` overrides their settings. | **Fixed and tested (1 November).** A Gmail app password for bizflow07@gmail.com works and a real email was delivered. Test runs ignore `secrets.php` for mail and SMS. A short network drop is retried once. All 59 password-reset checks pass |
 | P4 | No version control or backups. | **Fixed:** git repository (secrets, test output and backups excluded); backup script, with a restore check |
 | P5 | Tests ran on the real database. | **Fixed:** separate `bizflow_test` database |
 | P6 | Imported descriptions now store other people's names and phone numbers; the privacy page does not mention this. | **Fixed (1 November).** The privacy page also now says the mobile number is required and that Gmail and Bluepeak deliver the codes |
-| P7 | The earlier test reports in `docs/` show old check counts (137 and 70). | **Fixed (1 November).** Both reports were rebuilt from the 1 November results (273 and 71 checks) |
+| P7 | The earlier test reports in `docs/` show old check counts (137 and 70). | **Fixed (1 November).** Both reports were rebuilt from the 1 November results (287 and 71 checks) |
 | P8 | 400 older rows use the pre-2026 Airtel send fees, with no levy and no transaction IDs. | **Accepted by the owner:** left unchanged |
 | P9 | MTN typed-entry fees are BizFlow's own table, because MTN publishes no tariff online. The MTN balance check works out the opening balance from the rows, so it is weaker than Airtel's. | **Limitation:** to be stated in the thesis |
 | P10 | Test runs sent real emails through the Gmail account, because `secrets.php` overrode the tests' settings. | **Fixed (1 November):** test runs use the log files or their own local mail server |
@@ -108,8 +108,8 @@ and 454 transactions. Full details are in `docs/phase-9a-test-report.md` and
 | Reading Airtel and MTN PDF statements and screenshots in the browser | **Direct Airtel or MTN API integration**: none exists |
 | Fees per Airtel's 4 January 2026 tariff, with the levy shown separately | **User acceptance**: no trials with traders yet |
 | Duplicate detection, and reconciliation with the statement's closing balance | **Improved loan access**: no evidence |
-| 344 automated checks passing (main, security, offline and password-reset suites, 1 November 2026) | **Comprehensive security compliance**: 71 automated checks, not an audit or certification |
-| Sign-up confirmed by an email or SMS code, and password reset by email, with a real email and a real text sent | **Proof a text reached the handset**: Bluepeak's "sent" means the mobile network accepted it; it gives no delivery receipt |
+| 358 automated checks passing (main, security, offline and password-reset suites, 1 November 2026) | **Comprehensive security compliance**: 71 automated checks, not an audit or certification |
+| Sign-up confirmed by an email or SMS code, and password reset by email or SMS, with a real email and a real text sent | **Proof a text reached the handset**: Bluepeak's "sent" means the mobile network accepted it; it gives no delivery receipt |
 
 ## How to reproduce
 
