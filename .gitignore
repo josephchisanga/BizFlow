@@ -5,6 +5,7 @@ config/secrets.php
 storage/uploads/*
 !storage/uploads/.gitkeep
 *.log
+/vendor/
 
 # --- Database backups: they hold real traders' transactions (bin/backup-db.php) ---
 storage/backups/

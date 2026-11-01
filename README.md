@@ -521,19 +521,21 @@ transactions, totals, fees and statement checks were identical.
 
 ### Email setup (password-reset codes)
 
-BizFlow sends email itself over SMTP (`app/Mailer.php`, plain PHP with the
-standard `openssl` add-on; no library or paid service). Any normal mail account
+BizFlow uses PHPMailer over SMTP (`app/Mailer.php`). Any normal mail account
 works. A free Gmail account is the simplest:
 
-1. Turn on **2-Step Verification** for the Google account, then create an
+1. Install Composer, then run `composer install` from the BizFlow project
+   folder to install the dependencies listed in `composer.lock`. The PHP ZIP
+   extension must be enabled for Composer to extract package archives.
+2. Turn on **2-Step Verification** for the Google account, then create an
    **App password** (Google Account > Security > App passwords).
-2. On the server, copy `config/secrets.example.php` to `config/secrets.php`
-   and fill in the account and the 16-letter app password
+3. On the server, copy `config/secrets.example.php` to `config/secrets.php`
+   and fill in the account and the 16-character app password
    (`smtp.gmail.com`, port `587`, `tls`). `secrets.php` is git-ignored and
    `config/` is blocked from the web. Environment variables `MAIL_DRIVER`,
    `MAIL_HOST`, `MAIL_PORT`, `MAIL_ENCRYPTION`, `MAIL_USERNAME`,
    `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` work too.
-3. Run `php bin/send-test-email.php you@example.com`. It prints "Sent" or the
+4. Run `php bin/send-test-email.php you@example.com`. It prints "Sent" or the
    exact reason (for example a wrong app password, or a blocked port).
 
 Notes:

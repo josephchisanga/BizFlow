@@ -14,12 +14,30 @@ export function makeCert() {
   return { key: fs.readFileSync(key), cert: fs.readFileSync(cert) };
 }
 
-/** Decode a received message: headers plus the text of each base64 part. */
+/** Decode a received message's headers and text MIME parts. */
 export function decode(raw) {
-  const [head] = raw.split(/\r?\n\r?\n/);
+  const split = raw.search(/\r?\n\r?\n/);
+  const head = split < 0 ? raw : raw.slice(0, split);
+  const body = split < 0 ? '' : raw.slice(split).replace(/^\r?\n\r?\n/, '');
   const header = (name) => (head.match(new RegExp('^' + name + ':\\s*(.*)$', 'mi')) || [])[1] || '';
-  const parts = [...raw.matchAll(/Content-Type: (text\/\w+); charset=UTF-8\r?\nContent-Transfer-Encoding: base64\r?\n\r?\n([A-Za-z0-9+/=\r\n]+)/g)]
-    .map((m) => ({ type: m[1], body: Buffer.from(m[2].replace(/\s+/g, ''), 'base64').toString('utf8') }));
+  const boundary = (head.match(/boundary="?([^";]+)"?/i) || [])[1];
+  const sections = boundary ? body.split(`--${boundary}`).slice(1) : [raw];
+  const parts = sections.flatMap((section) => {
+    if (section.startsWith('--')) return [];
+    const partSplit = section.search(/\r?\n\r?\n/);
+    if (partSplit < 0) return [];
+    const partHead = section.slice(0, partSplit);
+    const partBody = section.slice(partSplit).replace(/^\r?\n\r?\n/, '').replace(/\r?\n$/, '');
+    const type = (partHead.match(/Content-Type:\s*(text\/(?:plain|html))/i) || [])[1]?.toLowerCase();
+    if (!type) return [];
+    const transfer = (partHead.match(/Content-Transfer-Encoding:\s*([^\r\n]+)/i) || [])[1]?.trim().toLowerCase();
+    let decoded = partBody;
+    if (transfer === 'base64') decoded = Buffer.from(partBody.replace(/\s+/g, ''), 'base64').toString('utf8');
+    if (transfer === 'quoted-printable') {
+      decoded = partBody.replace(/=\r?\n/g, '').replace(/=([0-9a-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+    }
+    return [{ type, body: decoded }];
+  });
   const subject = header('Subject').replace(/=\?UTF-8\?B\?([^?]+)\?=/g, (_, b) => Buffer.from(b, 'base64').toString('utf8'));
   return { from: header('From'), to: header('To'), subject, text: (parts.find((p) => p.type === 'text/plain') || {}).body || '', html: (parts.find((p) => p.type === 'text/html') || {}).body || '', raw };
 }

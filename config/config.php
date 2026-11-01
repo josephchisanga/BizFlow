@@ -101,6 +101,7 @@ $config = [
 // Settings for this server only (passwords, mail account), kept out of the
 // code: copy config/secrets.example.php to config/secrets.php and fill it in.
 // config/ is blocked from the web and secrets.php is not committed.
+$__defaults = $config;
 if (is_file(__DIR__ . '/secrets.php')) {
     $secrets = require __DIR__ . '/secrets.php';
     if (is_array($secrets)) {
@@ -114,12 +115,17 @@ if (is_file(__DIR__ . '/secrets.php')) {
 //   - in XAMPP at http://localhost/bizflow-test (a second link to this folder),
 //   - or on PHP's built-in test server / test scripts started with BIZFLOW_TEST=1.
 // Nothing else can switch the database, and the name is fixed.
+// Tests also never use the real mail account or SMS key from secrets.php:
+// emails and texts go to storage/mail.log and storage/sms.log, unless the
+// test itself sets MAIL_* or SMS_* (for example its own local mail server).
 $__script = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
 $__local = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
 $__testRun = getenv('BIZFLOW_TEST') === '1' && in_array(PHP_SAPI, ['cli', 'cli-server'], true);
 if ($__testRun || ($__local && str_starts_with($__script, '/bizflow-test/'))) {
     $config['db']['name'] = 'bizflow_test';
+    $config['mail'] = $__defaults['mail'];
+    $config['sms'] = $__defaults['sms'];
 }
-unset($__script, $__local, $__testRun);
+unset($__script, $__local, $__testRun, $__defaults);
 
 return $config;

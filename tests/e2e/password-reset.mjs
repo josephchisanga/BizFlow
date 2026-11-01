@@ -15,7 +15,7 @@ cleanup();
 const cert = makeCert();
 const mailEnv = (port, extra = {}) => ({ MAIL_DRIVER: 'smtp', MAIL_HOST: '127.0.0.1', MAIL_PORT: String(port), MAIL_ENCRYPTION: 'tls', MAIL_VERIFY_PEER: 'false',
   MAIL_USERNAME: 'bizflow@test.local', MAIL_PASSWORD: 'test-pass', MAIL_FROM_ADDRESS: 'bizflow@test.local', MAIL_FROM_NAME: 'BizFlow', ...extra });
-const sendTest = async (env) => { try { const r = await run(PHP, [path.join(APP, 'bin/send-test-email.php'), 'trader@example.test'], { env: { ...process.env, ...env }, cwd: APP, timeout: 40000 }); return { ok: true, out: r.stdout }; } catch (e) { return { ok: false, out: (e.stdout || '') + (e.stderr || '') }; } };
+const sendTest = async (env) => { try { const r = await run(PHP, [path.join(APP, 'bin/send-test-email.php'), 'trader@example.test'], { env: { ...process.env, ...env, BIZFLOW_TEST: '1' }, cwd: APP, timeout: 40000 }); return { ok: true, out: r.stdout }; } catch (e) { return { ok: false, out: (e.stdout || '') + (e.stderr || '') }; } };
 
 let server = null, page = null; const sinks = [];
 try {
@@ -35,7 +35,7 @@ try {
   check('M5', 'A server that cannot encrypt is refused before the login is sent', !c.ok && /STARTTLS/.test(c.out) && !s2.log.some((l) => l === 'C: ***') && s2.messages.length === 0, c.out.trim().split('\n').pop());
   const s3 = await startSink({ cert, rejectAuth: true }); sinks.push(s3);
   const d = await sendTest(mailEnv(s3.port));
-  check('M6', 'A wrong mail login gives a clear error, nothing is sent', !d.ok && /refused AUTH: 535/.test(d.out) && s3.messages.length === 0, d.out.trim().split('\n').pop());
+  check('M6', 'A wrong mail login gives a clear error, nothing is sent', !d.ok && /535|could not authenticate/i.test(d.out) && s3.messages.length === 0, d.out.trim().split('\n').pop());
   const s4 = await startSink({ cert, implicitTls: true }); sinks.push(s4);
   const e = await sendTest(mailEnv(s4.port, { MAIL_ENCRYPTION: 'ssl' }));
   check('M7', 'Also works with SSL from the start (port 465 style)', e.ok && s4.messages.length === 1 && s4.messages[0].secure, e.out.trim().split('\n').pop());

@@ -154,6 +154,18 @@ final class Sms
     /** POST a form (or JSON) over HTTPS. Returns [status code, body]. */
     private function post(string $url, array $fields, array $headers, bool $json = false): array
     {
+        // A Wi-Fi or DNS hiccup often clears within a second, so look the
+        // gateway up once more. Only the lookup is retried: retrying the send
+        // itself could text (and charge for) the same message twice.
+        $host = (string) parse_url($url, PHP_URL_HOST);
+        if (!filter_var($host, FILTER_VALIDATE_IP) && gethostbyname($host) === $host) {
+            error_log("BizFlow SMS: could not look up {$host}; trying again.");
+            usleep(1500000);
+            if (gethostbyname($host) === $host) {
+                throw new \RuntimeException("Could not reach the SMS gateway ({$host}): its address could not be looked up. Check the internet connection.");
+            }
+        }
+
         $ctx = stream_context_create([
             'http' => [
                 'method'        => 'POST',

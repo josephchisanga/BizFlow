@@ -4,16 +4,13 @@ declare(strict_types=1);
 
 namespace App;
 
+use PHPMailer\PHPMailer\PHPMailer;
+
 /**
- * Sends email (password-reset codes) over SMTP, the standard protocol every
- * mail provider supports, so no extra library or paid service is needed.
+ * Sends email (password-reset codes) over SMTP with PHPMailer.
  *
- * - "tls" (port 587) upgrades the connection with STARTTLS before logging in;
- *   if the server does not offer it, nothing is sent (the password is never
- *   sent unencrypted). "ssl" (port 465) is encrypted from the start.
- * - The server's certificate is checked unless mail.verify_peer is false.
- * - Addresses and subjects are checked so no extra headers can be slipped in.
- * - Problems are written to the PHP error log, never the mail password.
+ * SMTP uses STARTTLS for "tls" and implicit TLS for "ssl". The server
+ * certificate is checked unless mail.verify_peer is false.
  *
  * The "log" driver writes the email to storage/mail.log instead; it only runs
  * when the app is in debug mode (this computer), for development and tests.
@@ -28,6 +25,10 @@ final class Mailer
 
     public static function fromConfig(): self
     {
+        $autoload = dirname(__DIR__) . '/vendor/autoload.php';
+        if (is_file($autoload)) {
+            require_once $autoload;
+        }
         return new self($GLOBALS['config']['mail'] ?? []);
     }
 
@@ -44,7 +45,12 @@ final class Mailer
             return !empty($GLOBALS['config']['app']['debug']);
         }
         return ($this->cfg['driver'] ?? '') === 'smtp'
+            && class_exists(PHPMailer::class)
             && ($this->cfg['host'] ?? '') !== ''
+            && in_array(strtolower((string) ($this->cfg['encryption'] ?? 'tls')), ['tls', 'ssl', 'none'], true)
+            && (int) ($this->cfg['port'] ?? 0) > 0
+            && (int) ($this->cfg['port'] ?? 0) <= 65535
+            && (empty($this->cfg['username']) || !empty($this->cfg['password']))
             && filter_var($this->from(), FILTER_VALIDATE_EMAIL) !== false;
     }
 
@@ -58,9 +64,9 @@ final class Mailer
         if (!$this->isConfigured()) {
             return $this->fail('Email is not set up (see config/secrets.example.php).');
         }
-        $message = $this->build($to, $subject, $text, $html);
 
         if (($this->cfg['driver'] ?? '') === 'log') {
+            $message = $this->build($to, $subject, $text, $html);
             $file = (string) ($this->cfg['log_file'] ?? '');
             if ($file === '' || (!is_dir(dirname($file)) && !@mkdir(dirname($file), 0700, true))) {
                 return $this->fail('Mail log folder is not writable.');
@@ -68,125 +74,76 @@ final class Mailer
             $ok = @file_put_contents($file, "=== " . date('c') . " ===\n" . $message . "\n\n", FILE_APPEND | LOCK_EX);
             return $ok !== false ? true : $this->fail('Could not write the mail log.');
         }
-        return $this->smtp($to, $message);
+        return $this->smtp($to, $subject, $text, $html);
     }
 
     /* ------------------------------ SMTP ------------------------------- */
 
-    private function smtp(string $to, string $message): bool
+    private function smtp(string $to, string $subject, string $text, ?string $html): bool
     {
-        $host = (string) $this->cfg['host'];
-        $port = (int) ($this->cfg['port'] ?? 587);
         $enc = strtolower((string) ($this->cfg['encryption'] ?? 'tls'));
-        $timeout = max(5, (int) ($this->cfg['timeout'] ?? 15));
         $verify = (bool) ($this->cfg['verify_peer'] ?? true);
-
-        $ctx = stream_context_create(['ssl' => [
-            'verify_peer'       => $verify,
-            'verify_peer_name'  => $verify,
-            'allow_self_signed' => !$verify,
-            'peer_name'         => $host,
-            'SNI_enabled'       => true,
-        ]]);
-        $remote = ($enc === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $port;
-        $sock = @stream_socket_client($remote, $errno, $errstr, $timeout, STREAM_CLIENT_CONNECT, $ctx);
-        if (!$sock) {
-            return $this->fail("Could not connect to {$host}:{$port} ({$errstr}).");
-        }
-        stream_set_timeout($sock, $timeout);
-
+        $mailer = new PHPMailer(true);
         try {
-            $this->expect($sock, [220]);
-            $features = $this->ehlo($sock);
-
-            if ($enc === 'tls') {
-                if (!preg_match('/^STARTTLS\b/mi', $features)) {
-                    throw new \RuntimeException('The mail server does not offer STARTTLS; not sending without encryption.');
-                }
-                $this->command($sock, 'STARTTLS', [220]);
-                $methods = STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT
-                    | (defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT') ? STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT : 0);
-                if (@stream_socket_enable_crypto($sock, true, $methods) !== true) {
-                    throw new \RuntimeException('Could not start an encrypted connection (certificate or TLS problem).');
-                }
-                $features = $this->ehlo($sock);
+            $mailer->isSMTP();
+            $mailer->Host = (string) $this->cfg['host'];
+            $mailer->Port = (int) ($this->cfg['port'] ?? 587);
+            $mailer->Timeout = max(5, (int) ($this->cfg['timeout'] ?? 15));
+            $mailer->SMTPAuth = !empty($this->cfg['username']);
+            $mailer->Username = (string) ($this->cfg['username'] ?? '');
+            $mailer->Password = (string) ($this->cfg['password'] ?? '');
+            $mailer->SMTPDebug = 0;
+            $mailer->SMTPAutoTLS = $enc === 'tls';
+            $mailer->SMTPSecure = match ($enc) {
+                'tls' => PHPMailer::ENCRYPTION_STARTTLS,
+                'ssl' => PHPMailer::ENCRYPTION_SMTPS,
+                default => '',
+            };
+            $mailer->SMTPOptions = ['ssl' => [
+                'verify_peer'       => $verify,
+                'verify_peer_name'  => $verify,
+                'allow_self_signed' => !$verify,
+                'peer_name'         => (string) $this->cfg['host'],
+                'SNI_enabled'       => true,
+            ]];
+            $mailer->CharSet = PHPMailer::CHARSET_UTF8;
+            $mailer->setFrom($this->from(), preg_replace('/[\r\n"]/', '', (string) ($this->cfg['from_name'] ?? 'BizFlow')));
+            $mailer->addAddress($to);
+            $mailer->Subject = $subject;
+            $mailer->isHTML($html !== null);
+            $mailer->Body = $html ?? $text;
+            if ($html !== null) {
+                $mailer->AltBody = $text;
             }
-
-            $user = (string) ($this->cfg['username'] ?? '');
-            if ($user !== '') {
-                $pass = (string) ($this->cfg['password'] ?? '');
-                if (preg_match('/^AUTH\b.*\bPLAIN\b/mi', $features)) {
-                    $this->command($sock, 'AUTH PLAIN ' . base64_encode("\0" . $user . "\0" . $pass), [235], 'AUTH PLAIN ***');
-                } elseif (preg_match('/^AUTH\b.*\bLOGIN\b/mi', $features)) {
-                    $this->command($sock, 'AUTH LOGIN', [334]);
-                    $this->command($sock, base64_encode($user), [334], '***');
-                    $this->command($sock, base64_encode($pass), [235], '***');
-                } else {
-                    throw new \RuntimeException('The mail server offers no supported login method.');
+            // A Wi-Fi or DNS hiccup often clears within a second, so connect once
+            // more before giving up. Nothing has been sent yet, so this cannot
+            // send the email twice. A refused login is not retried.
+            for ($try = 1; ; $try++) {
+                try {
+                    $mailer->smtpConnect();
+                    break;
+                } catch (\Throwable $e) {
+                    if ($try === 2 || str_contains($e->getMessage() . $mailer->ErrorInfo, 'authenticate')) {
+                        throw $e;
+                    }
+                    error_log('BizFlow mail: could not connect to ' . $mailer->Host . ':' . $mailer->Port . '; trying again.');
+                    $mailer->smtpClose();
+                    usleep(1500000);
                 }
             }
-
-            $this->command($sock, 'MAIL FROM:<' . $this->from() . '>', [250]);
-            $this->command($sock, 'RCPT TO:<' . $to . '>', [250, 251]);
-            $this->command($sock, 'DATA', [354]);
-            // Lines starting with a dot get a second dot (SMTP "dot-stuffing").
-            $body = preg_replace('/^\./m', '..', str_replace(["\r\n", "\r"], "\n", $message));
-            $this->write($sock, str_replace("\n", "\r\n", $body) . "\r\n.\r\n");
-            $this->expect($sock, [250], 'the message');
-            $this->command($sock, 'QUIT', [221]);
+            $mailer->send();
             return true;
         } catch (\Throwable $e) {
-            return $this->fail($e->getMessage());
-        } finally {
-            fclose($sock);
-        }
-    }
-
-    private function ehlo($sock): string
-    {
-        $name = preg_replace('/[^A-Za-z0-9.-]/', '', (string) (gethostname() ?: 'localhost')) ?: 'localhost';
-        return $this->command($sock, 'EHLO ' . $name, [250]);
-    }
-
-    /** Send one command and check the reply code. $shown replaces the command in error messages (for passwords). */
-    private function command($sock, string $line, array $ok, ?string $shown = null): string
-    {
-        $this->write($sock, $line . "\r\n");
-        return $this->expect($sock, $ok, $shown ?? $line);
-    }
-
-    private function write($sock, string $data): void
-    {
-        for ($done = 0, $len = strlen($data); $done < $len; $done += $n) {
-            $n = @fwrite($sock, substr($data, $done));
-            if ($n === false || $n === 0) {
-                throw new \RuntimeException('The connection to the mail server was lost.');
+            $reason = $mailer->ErrorInfo !== '' ? $mailer->ErrorInfo : $e->getMessage();
+            $password = (string) ($this->cfg['password'] ?? '');
+            if ($password !== '') {
+                $reason = str_replace($password, '[redacted]', $reason);
             }
+            $reason = preg_replace('/\s*Detail:.*$/s', '', $reason);
+            $reason = preg_replace('/[\x00-\x1F\x7F-\xFF]/', ' ', $reason);
+            $reason = substr(trim(preg_replace('/\s+/', ' ', $reason)), 0, 500);
+            return $this->fail(trim(preg_replace('/[\r\n]+/', ' ', $reason)));
         }
-    }
-
-    /** Read a (possibly multi-line) reply and check its code. */
-    private function expect($sock, array $ok, string $after = 'connect'): string
-    {
-        $reply = '';
-        while (($line = fgets($sock, 1024)) !== false) {
-            $reply .= $line;
-            if (strlen($line) < 4 || $line[3] !== '-') {
-                break;
-            }
-        }
-        if ($reply === '') {
-            $meta = stream_get_meta_data($sock);
-            throw new \RuntimeException(($meta['timed_out'] ?? false) ? 'The mail server did not answer in time.' : 'The mail server closed the connection.');
-        }
-        $code = (int) substr($reply, 0, 3);
-        if (!in_array($code, $ok, true)) {
-            $first = preg_replace('/^\d{3}[ -]/m', '', strtok($reply, "\n"));
-            $verb = strtok($after, ' ');
-            throw new \RuntimeException("The mail server refused {$verb}: {$code} " . trim((string) $first));
-        }
-        // The features list without the reply codes (for EHLO).
-        return preg_replace('/^\d{3}[ -]/m', '', $reply);
     }
 
     /* --------------------------- The message --------------------------- */
