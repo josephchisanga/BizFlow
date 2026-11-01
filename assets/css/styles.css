@@ -1116,13 +1116,6 @@ select.field__input { appearance: none; background-image: url("data:image/svg+xm
 .offline-status__failed { color: var(--expense); }
 @media (prefers-color-scheme: dark) { .offline-status.is-offline { background: var(--bg-muted); } }
 
-/* Marketing: posting basics, checklist, replies, posting plan */
-.post-checklist, .quick-replies { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.55rem; }
-.post-checklist label { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; line-height: 1.45; }
-.post-checklist input { width: 1.2rem; height: 1.2rem; margin-top: 0.12rem; flex: none; }
-.quick-reply { display: flex; gap: 0.7rem; align-items: center; justify-content: space-between; padding: 0.7rem 0.8rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); }
-.quick-reply__text { line-height: 1.45; }
-.quick-reply__copy { flex: none; }
 /* Phones: every button and link is at least 44px tall so it is easy to tap */
 @media (max-width: 900px) {
   .btn, .btn--sm, .period-chip, .pagination__link, .app-nav__link, .quick-card { min-height: 44px; }
@@ -1508,8 +1501,7 @@ select.field__input { appearance: none; background-image: url("data:image/svg+xm
 .app-content .statement-key,
 .app-content .stat-card,
 .app-content .pl-result,
-.app-content .add-mode__opt,
-.app-content .quick-reply { border-radius: var(--radius); }
+.app-content .add-mode__opt { border-radius: var(--radius); }
 .app-content .panel, .app-content .filters, .app-content .totals-bar, .app-content .statement {
   background: var(--bg-elevated); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
 .app-content .panel { padding: 1.3rem 1.3rem 1.2rem; margin-bottom: 1rem; }
@@ -1865,7 +1857,7 @@ select.field__input { appearance: none; background-image: url("data:image/svg+xm
 .mk-card__try strong { color: var(--brand-700); }
 @media (prefers-color-scheme: dark) { .mk-card__try strong { color: var(--brand-300); } }
 
-/* Posting: one column of numbered steps, then the check and the replies. */
+/* Posting: one column of numbered steps. */
 .app-content .mk-posting { max-width: 760px; }
 .mk-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.2rem; }
 .mk-step { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 1.2rem; align-items: start; padding: 1rem;
@@ -1876,9 +1868,6 @@ select.field__input { appearance: none; background-image: url("data:image/svg+xm
 .mk-step__example { margin: 0.4rem 0 0; padding: 0.65rem 0.8rem; border-left: 3px solid var(--brand-500); border-radius: var(--radius-sm);
   background: var(--bg-muted); color: var(--ink-900); font-size: 0.92rem; line-height: 1.5; }
 .mk-step__example span { display: block; margin-bottom: 0.15rem; color: var(--ink-500); font-size: 0.78rem; font-weight: 600; }
-.mk-block { margin: 1.6rem 0 0; padding: 1.2rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); }
-.mk-block__title { margin: 0 0 0.3rem; font-size: 1.08rem; color: var(--ink-900); }
-.mk-block__lead { margin: 0 0 0.4rem; color: var(--ink-700); font-size: 0.93rem; }
 
 @media (max-width: 1100px) { .mk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) {

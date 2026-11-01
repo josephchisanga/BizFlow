@@ -9,7 +9,7 @@ use App\Content\MarketingGuide;
 /**
  * Marketing guidance: short, practical tips for traders as picture cards,
  * grouped by topic, then a step-by-step guide to posting on WhatsApp and
- * Facebook with a checklist and ready-made replies. Guidance only: nothing is
+ * Facebook. Guidance only: nothing is
  * stored, no analytics, no social-media API calls, no customer tracking.
  */
 final class MarketingController
@@ -22,8 +22,6 @@ final class MarketingController
             'categories' => MarketingGuide::categories(),
             'tips'       => MarketingGuide::tips(),
             'posting'    => MarketingGuide::postingTips(),
-            'checklist'  => MarketingGuide::postingChecklist(),
-            'replies'    => MarketingGuide::quickReplies(),
         ]);
     }
 }

@@ -220,8 +220,7 @@ One scrolling page (`views/marketing/index.php`, content in
   and one "Try this today" action;
 - **Posting on WhatsApp and Facebook** as one column of six steps (clear photo,
   price, what is in stock, quick replies, timing, how to buy), each with a
-  picture and an example post, then a before-you-post check and ready-made
-  replies with a Copy button.
+  picture and an example post.
 
 Each tip and posting step has its own drawing (inline SVG in
 `app/Content/TipArt.php`: a stamp card, a receipt, a price board...). A photo

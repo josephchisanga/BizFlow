@@ -1,10 +1,8 @@
 <?php
 /** @var string[] $categories @var array $tips @var array $posting
- *  @var string[] $checklist @var string[] $replies
  *  Marketing tips: the 18 tips as picture cards grouped by
- *  topic, then posting on WhatsApp and Facebook as one column of steps, a
- *  quick check and ready-made replies. One scrolling page, pictures above the
- *  words. Photos live in assets/marketing-photos/; a missing photo shows the
+ *  topic, then posting on WhatsApp and Facebook as one column of steps.
+ *  One scrolling page, pictures above the words. Photos live in assets/marketing-photos/; a missing photo shows the
  *  tip's own drawing (app/Content/TipArt.php). */
 use App\Content\MarketingGuide as Guide;
 use App\Content\TipArt;
@@ -67,48 +65,4 @@ foreach ($tips as $t) {
       </li>
     <?php endforeach; ?>
   </ol>
-
-  <section class="mk-block" aria-labelledby="checklist-title">
-    <h3 class="mk-block__title" id="checklist-title">Before you post: quick check</h3>
-    <!-- Ticks stay on this device only; nothing is saved. -->
-    <ul class="post-checklist">
-      <?php foreach ($checklist as $item): ?>
-        <li><label><input type="checkbox" /> <?= e($item) ?></label></li>
-      <?php endforeach; ?>
-    </ul>
-  </section>
-
-  <section class="mk-block" aria-labelledby="replies-title">
-    <h3 class="mk-block__title" id="replies-title">Ready-made replies</h3>
-    <p class="mk-block__lead">Copy one, fill in the blanks, and send it in WhatsApp or Messenger.</p>
-    <ul class="quick-replies">
-      <?php foreach ($replies as $r): ?>
-        <li class="quick-reply">
-          <span class="quick-reply__text"><?= e($r) ?></span>
-          <button class="btn btn--ghost btn--sm quick-reply__copy" type="button">Copy</button>
-        </li>
-      <?php endforeach; ?>
-    </ul>
-  </section>
 </section>
-
-<script>
-// "Copy" for ready-made replies (falls back to selecting the text).
-document.querySelectorAll('.quick-reply__copy').forEach(function (btn) {
-  btn.addEventListener('click', function () {
-    var textEl = btn.parentNode.querySelector('.quick-reply__text');
-    var text = textEl.textContent;
-    var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 2000); };
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(done, function () { selectText(textEl); });
-    } else {
-      selectText(textEl);
-      try { if (document.execCommand('copy')) done(); } catch (e) {}
-    }
-  });
-});
-function selectText(el) {
-  var range = document.createRange(); range.selectNodeContents(el);
-  var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
-}
-</script>

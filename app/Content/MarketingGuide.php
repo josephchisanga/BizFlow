@@ -206,7 +206,7 @@ final class MarketingGuide
             ],
             [
                 'title' => 'Reply within an hour',
-                'body'  => 'A customer who waits often buys from someone else. Keep a few ready-made replies (below) and send one quickly, even when you are busy.',
+                'body'  => 'A customer who waits often buys from someone else. Keep a few short replies ready and send one quickly, even when you are busy.',
                 'example' => 'Yes, it is available. K10 a pile. I can keep two for you until 5 pm.',
             ],
             [
@@ -219,29 +219,6 @@ final class MarketingGuide
                 'body'  => 'End every post with how to pay and where to find you: your mobile money number, your stall or shop location and your opening hours.',
                 'example' => 'Pay by Airtel Money or MTN MoMo to 097 000 0000. Kamwala Market, stall 12, open 7 am to 6 pm.',
             ],
-        ];
-    }
-
-    /** Quick checklist to run through before each post. */
-    public static function postingChecklist(): array
-    {
-        return [
-            'The photo is clear and bright',
-            'The price is shown',
-            'The item is in stock today (with sizes or colours)',
-            'It says how to pay and where to find you',
-            'Your phone number is there for questions',
-        ];
-    }
-
-    /** Ready-made replies a trader can copy into WhatsApp or Messenger. */
-    public static function quickReplies(): array
-    {
-        return [
-            'Yes, it is available. The price is K___. You can pay by Airtel Money or MTN MoMo.',
-            'Thank you for asking. Sorry, that one is sold out. We expect more on ___. Shall I keep one for you?',
-            'You can find us at ___ market, stall ___. We are open from ___ to ___.',
-            'Thank you for buying from us! Please tell your friends about us.',
         ];
     }
 
