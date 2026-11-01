@@ -5,8 +5,11 @@
 | **Project** | BizFlow, an integrated business data platform for SMEs (academic MVP) |
 | **Developer** | Joseph Chisanga |
 | **Phase** | 9b, Security check (Phase 9: Testing, security, deployment) |
-| **Date** | 16 October 2026 |
-| **Result** | **70 of 70 security checks passed** after fixes. 7 gaps were found and fixed. |
+| **Date** | First check 16 October 2026; re-run on 1 November 2026 |
+| **Result** | **71 of 71 security checks passed** after fixes. 7 gaps were found and fixed on 16 October, and 2 more since (section 4). |
+
+This version replaces the 16 October report (70 checks). It adds the sign-up
+and password-reset codes, which arrived after the first check.
 
 ## 1. Purpose
 
@@ -20,10 +23,12 @@ harmful file could see, change or delete a trader's records, and fixes them.
    forms, database queries, page output, file reading, PDFs and server settings.
 2. **Automated attack tests** (`tests/e2e/security.mjs`) against the running
    app. Two test accounts were created; one tried to reach the other's data, and
-   both were deleted at the end. Real data was not touched (2 users and 400
-   transactions before and after).
-3. **Re-test:** after the fixes, the security tests and all Phase 9a tests
-   (137 checks) were run again. All passed.
+   both were deleted at the end. Since 29 October all tests use a separate
+   database (`bizflow_test`); the real database stayed at 4 users and 454
+   transactions.
+3. **Re-test (1 November 2026):** the security tests (71 checks) and all
+   Phase 9a tests (273 checks, including 45 on password reset) were run again.
+   All passed.
 
 ## 3. What was already secure
 
@@ -40,7 +45,9 @@ harmful file could see, change or delete a trader's records, and fixes them.
 | Hidden amounts | Dashboard amounts are not in the page; they are sent only after the password is entered in the current sign-in (ending at sign-out or after 2 hours without use). |
 | Uploads | Screenshots and PDF statements are read on the trader's own phone; the files are never uploaded to the server. Only the reviewed rows are sent, and each is checked. |
 | PDF downloads | Made on the server with Dompdf, which may not fetch anything from the internet or read any file except the logo. Sent with `Cache-Control: no-store`. |
-| Privacy | Only name, email and password are needed; mobile number and business name are optional. No page contacts any other website (no trackers or outside fonts). The privacy page explains how data is handled. Deleting the account removes the account and all its transactions. |
+| Privacy | Name, email, mobile number and password are needed; business name is optional. No page contacts any other website (no trackers or outside fonts). The privacy page explains how data is handled, including imported names and numbers and the two services that deliver codes (Gmail and Bluepeak SMS). Deleting the account removes the account and all its transactions. |
+| Sign-up and password-reset codes | Random 4-digit codes stored only as hashes, valid for 10 minutes, at most 5 tries, and a new code at most once a minute. Sign-up: at most 5 codes an hour to the same email or number. Password reset: at most 3 codes an hour per account, none after 15 wrong tries in a day, the same answer whether or not the email has an account, and a "your password was changed" email afterwards. |
+| Mail and SMS secrets | The Gmail app password and the Bluepeak key are kept in `config/secrets.php`, which is not committed and is blocked from the web. Error messages never include them. Tests never use them. |
 
 ## 4. Gaps found and fixed
 
@@ -57,13 +64,23 @@ harmful file could see, change or delete a trader's records, and fixes them.
 All seven fixes keep the existing design and use only PHP, HTML, CSS and
 JavaScript.
 
+**Found since 16 October:**
+
+| # | Gap | Risk | Fix |
+|---|---|---|---|
+| 8 | **Tests ran on the real database.** | Medium: a test fault could change or delete real traders' records. | Tests use a separate database, `bizflow_test`, chosen only on this computer (`config/config.php`). |
+| 9 | **Tests could use the real mail account.** The settings in `secrets.php` overrode the tests' own, so test runs sent real emails through Gmail. | Low: emails to made-up addresses, and mail-account limits used up. | In test runs, email and SMS use the log files or the test's own local mail server, never `secrets.php` (`config/config.php`). |
+
 ## 5. Detailed results (after fixes)
+
+Each check lists what was tested, the result, and the evidence the test recorded
+(where there is some).
 
 ### Sign-in and sessions
 
 | ID | What was checked | Result | Evidence |
 |---|---|---|---|
-| S1 | Sign-in cookie cannot be read by page scripts, is not sent from other sites, and is kept to BizFlow | Pass | bizflow_session=69o9cg2njfnio4mkkvqpprgc0g; path=/bizflow; HttpOnly; SameSite=Lax |
+| S1 | Sign-in cookie cannot be read by page scripts, is not sent from other sites, and is kept to BizFlow | Pass | bizflow_session=lqc4v90efe7n0dd7j3vc7fiqam; path=/bizflow-test; HttpOnly; SameSite=Lax |
 | S2 | A new session id is issued at sign-in (stops session fixation) | Pass |  |
 | S3 | A made-up session id is never accepted (the server issues its own) | Pass |  |
 | S4 | Over HTTPS the sign-in cookie is marked Secure (sent over HTTPS only) | Pass |  |
@@ -84,8 +101,9 @@ JavaScript.
 | N/reports/pdf | Signed out: /reports/pdf redirects to Log in | Pass | 302 /login |
 | N/reports/statement/pdf | Signed out: /reports/statement/pdf redirects to Log in | Pass | 302 /login |
 | N/marketing | Signed out: /marketing redirects to Log in | Pass | 302 /login |
-| N/marketing/reminder.ics | Signed out: /marketing/reminder.ics redirects to Log in | Pass | 302 /login |
 | N/profile | Signed out: /profile redirects to Log in | Pass | 302 /login |
+| N/profile/password | Signed out: /profile/password redirects to Log in | Pass | 302 /login |
+| N/profile/delete | Signed out: /profile/delete redirects to Log in | Pass | 302 /login |
 | N/dashboard/amounts | Signed out: /dashboard/amounts answers 401 with no data | Pass | 401 {"error":"signed_out"} |
 | N/api/csrf | Signed out: /api/csrf answers 401 with no data | Pass | 401 {"error":"signed_out"} |
 | N-sync | Signed out: sending a transaction is refused (401) | Pass |  |
@@ -112,9 +130,9 @@ JavaScript.
 | C4 | Deleting without the form token is refused | Pass |  |
 | C5 | Sending an offline entry without the token is refused (403) | Pass | 403 |
 | C6 | Changing the profile without the token is refused | Pass |  |
+| C12 | Changing the password without the token is refused | Pass |  |
 | C7 | Deleting the account without the token is refused | Pass |  |
 | C8 | Signing someone out from another site does not work | Pass |  |
-| C9 | Changing posting days without the token is refused | Pass |  |
 | C10 | Importing rows without the token is refused | Pass |  |
 | C11 | Unlocking dashboard amounts without the token is refused (403) | Pass | 403 |
 
@@ -126,7 +144,7 @@ JavaScript.
 | G2 | Wrong email and wrong password give the same message (does not reveal who has an account) | Pass |  |
 | G3 | The password typed is never shown back in the form | Pass |  |
 | G4 | Guessing the dashboard password is paused after 5 tries too | Pass | 429 {"error":"paused","message":"Too many wrong passwords. Please try again in 15 mi |
-| G5 | Dashboard amounts are refused without the unlock key (403) | Pass |  |
+| G5 | Dashboard amounts are refused until the password is entered in this sign-in (403) | Pass |  |
 
 ### Harmful text typed into forms (XSS and SQL injection)
 
@@ -145,7 +163,7 @@ JavaScript.
 | ID | What was checked | Result | Evidence |
 |---|---|---|---|
 | V1 | Negative, huge, future-dated, unknown type or unknown network entries are refused | Pass | 422,422,422,422,422 |
-| V2 | Money direction and network fee are always worked out by the server, not taken from the phone | Pass | expense,2.00 |
+| V2 | Money direction and network fee are always worked out by the server, not taken from the phone | Pass | expense,3.00 |
 | V3 | Over-long text is refused | Pass |  |
 | V4 | Imported rows are checked one by one: bad rows skipped, fee and direction recalculated | Pass | 1 saved, income,0.00 |
 
@@ -194,6 +212,8 @@ JavaScript.
 | Password guessing is limited per email, not per network address. | Keeps no IP addresses (privacy); one guess per account per minute is still very slow. | Add a per-address limit if the site is attacked. |
 | The sign-up page says when an email already has an account. | Needed so traders know to sign in instead; the login page itself does not reveal it. | — |
 | Passwords need 8 or more characters but are not checked against a list of common passwords. | Simple for traders with different levels of digital experience. | Refuse the most common passwords. |
+| Codes travel through Gmail and Bluepeak SMS, so these two services see the trader's email or mobile number and the code. | Codes are needed to confirm an email or number; both services are stated on the privacy page, and the messages carry nothing else. | Use a mail server run by the school if one is available. |
+| Codes have 4 digits. | Easy to type on a phone; 5 tries per code and the hourly limits make guessing very unlikely. | Use 6 digits if guessing is ever seen. |
 | Testing was on the local XAMPP server. | The school server is set up in Phase 9c. | Re-run `tests/e2e/security.mjs` there. |
 
 ## 7. How to run the security tests again
@@ -204,5 +224,5 @@ With XAMPP running, Google Chrome and Node.js 22+ installed:
 node tests/e2e/security.mjs
 ```
 
-It creates two test accounts, runs 70 checks and deletes the accounts
-at the end. Results are saved in `tests/e2e/output/results-security.json`.
+It creates two test accounts in the test database, runs 71 checks and deletes
+the accounts at the end. Results are saved in `tests/e2e/output/results-security.json`.
