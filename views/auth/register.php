@@ -1,10 +1,12 @@
-<?php /** @var array $errors */ ?>
+<?php /** @var array $errors @var string $fullName
+ *  Sign up, step 1 of 3: name and password. */ ?>
 <section class="section auth">
   <div class="container auth__container">
     <div class="auth-card">
       <div class="auth-card__head">
+        <p class="auth-card__step">Step 1 of 3</p>
         <h1 class="auth-card__title">Create your account</h1>
-        <p class="auth-card__subtitle">Your name, email and a password. You can add your business name later.</p>
+        <p class="auth-card__subtitle">Your name and a password. You can add your business name later.</p>
       </div>
 
       <?php if (!empty($errors['_general'])): ?>
@@ -17,17 +19,9 @@
         <div class="field">
           <label class="field__label" for="name">Full name</label>
           <input class="field__input <?= isset($errors['name']) ? 'field__input--error' : '' ?>"
-                 type="text" id="name" name="name" value="<?= e(old('name')) ?>"
+                 type="text" id="name" name="name" value="<?= e($fullName) ?>"
                  autocomplete="name" required maxlength="120" />
           <?php if (isset($errors['name'])): ?><p class="field__error"><?= e($errors['name']) ?></p><?php endif; ?>
-        </div>
-
-        <div class="field">
-          <label class="field__label" for="email">Email</label>
-          <input class="field__input <?= isset($errors['email']) ? 'field__input--error' : '' ?>"
-                 type="email" id="email" name="email" value="<?= e(old('email')) ?>"
-                 autocomplete="email" required maxlength="190" />
-          <?php if (isset($errors['email'])): ?><p class="field__error"><?= e($errors['email']) ?></p><?php endif; ?>
         </div>
 
         <div class="field">
@@ -59,7 +53,7 @@
           <a href="<?= e(url('privacy')) ?>">How we handle your data</a>
         </p>
 
-        <button class="btn btn--primary btn--lg btn--block" type="submit">Create account</button>
+        <button class="btn btn--primary btn--lg btn--block" type="submit">Next</button>
       </form>
 
       <p class="auth-card__alt">

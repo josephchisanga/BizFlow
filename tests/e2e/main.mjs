@@ -3,7 +3,7 @@
 // phone sizes. Every action goes through the real pages in headless Chrome;
 // figures are checked against the database.
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { execFileSync } from 'node:child_process';
-import { FIX, OUT, APP, PHP, B, sleep, q, q1, section, check, saveResults, launch, kw, results } from './lib.mjs';
+import { FIX, OUT, APP, PHP, B, sleep, q, q1, section, check, saveResults, launch, kw, results, smsCode, testPhone, signUpUI } from './lib.mjs';
 const PW = 'Qa9-' + crypto.randomBytes(6).toString('hex');
 const EMAIL = 'qa-phase9@example.test';
 const EMAIL2 = 'qa-phase9-delete@example.test';
@@ -46,22 +46,33 @@ try {
     check('A1' + path_, `Signed out: ${path_} sends you to Log in`, (await p.path()).startsWith('/login'), await p.path());
   }
   await p.go(B + '/register');
-  await p.nav("document.querySelector('.auth-card form').requestSubmit ? (document.getElementById('name').removeAttribute('required'), document.getElementById('email').removeAttribute('required'), document.getElementById('password').removeAttribute('required'), document.querySelector('.auth-card form').submit()) : 0");
-  check('A2', 'Sign up with empty boxes shows what is missing', /Full name is required|name/i.test(await p.eval("[...document.querySelectorAll('.field__error')].map(e => e.textContent).join(' ')")) && (await p.path()).startsWith('/register'), await p.eval("[...document.querySelectorAll('.field__error')].map(e => e.textContent).join(' | ')"));
-  await p.nav(`(() => { const f = document.querySelector('.auth-card form'); f.noValidate = true; f.querySelector('#name').value = 'QA Trader'; f.querySelector('#email').value = 'not-an-email'; f.querySelector('#password').value = 'short'; f.querySelector('#password_confirm').value = 'short'; f.submit(); })()`);
-  const signErr = await p.eval("[...document.querySelectorAll('.field__error')].map(e => e.textContent).join(' | ')");
-  check('A3', 'Sign up rejects a bad email and a short password', /email/i.test(signErr) && /8/.test(signErr), signErr);
-  await p.nav(`(() => { const f = document.querySelector('.auth-card form'); f.querySelector('#name').value = 'QA Trader'; f.querySelector('#email').value = '${EMAIL}'; f.querySelector('#password').value = '${PW}'; f.querySelector('#password_confirm').value = 'not-the-same-1'; f.submit(); })()`);
-  check('A3b', 'Sign up refuses two passwords that do not match', /do not match/.test(await p.eval("[...document.querySelectorAll('.field__error')].map(e => e.textContent).join(' | ')")) && (await p.path()).startsWith('/register'));
+  const errs = () => p.eval("[...document.querySelectorAll('.field__error')].map(e => e.textContent).join(' | ')");
+  check('A2a', 'Sign up step 1 asks only for name and password, with a "Next" button', await p.eval("!document.getElementById('email') && !!document.getElementById('name') && document.querySelector('.auth-card form button[type=submit]').textContent.trim() === 'Next'"));
+  await p.nav("(document.getElementById('name').removeAttribute('required'), document.getElementById('password').removeAttribute('required'), document.querySelector('.auth-card form').submit())");
+  check('A2', 'Sign up with empty boxes shows what is missing', /Full name is required|name/i.test(await errs()) && (await p.path()).startsWith('/register'), await errs());
+  await p.nav(`(() => { const f = document.querySelector('.auth-card form'); f.noValidate = true; f.querySelector('#name').value = 'QA Trader'; f.querySelector('#password').value = 'short'; f.querySelector('#password_confirm').value = 'short'; f.submit(); })()`);
+  check('A3', 'Sign up rejects a short password', /8/.test(await errs()), await errs());
+  await p.nav(`(() => { const f = document.querySelector('.auth-card form'); f.querySelector('#name').value = 'QA Trader'; f.querySelector('#password').value = '${PW}'; f.querySelector('#password_confirm').value = 'not-the-same-1'; f.submit(); })()`);
+  check('A3b', 'Sign up refuses two passwords that do not match', /do not match/.test(await errs()) && (await p.path()).startsWith('/register'));
   check('A3c', 'Sign up asks for Password and Confirm password', await p.eval("!!document.getElementById('password') && !!document.getElementById('password_confirm') && /Confirm password/.test(document.querySelector('label[for=password_confirm]').textContent)"));
-  await p.nav(`(() => { const f = document.querySelector('.auth-card form'); f.querySelector('#name').value = 'QA Trader'; f.querySelector('#email').value = '${EMAIL}'; f.querySelector('#password').value = '${PW}'; f.querySelector('#password_confirm').value = '${PW}'; f.submit(); })()`);
-  check('A4', 'Sign up works and opens "Add transaction" with a welcome message', (await p.path()).startsWith('/transactions/create') && /Welcome to BizFlow/.test(await p.flash()), await p.path());
+  await p.nav(`(() => { const f = document.querySelector('.auth-card form'); f.querySelector('#name').value = 'QA Trader'; f.querySelector('#password').value = '${PW}'; f.querySelector('#password_confirm').value = '${PW}'; f.submit(); })()`);
+  check('A3d', '"Next" opens step 2: email, phone, and a choice of email or SMS for the code', (await p.path()) === '/register/contact' && await p.eval("!!document.getElementById('email') && !!document.getElementById('phone') && document.querySelectorAll('input[name=method]').length === 2"));
+  await p.nav(`(() => { const f = document.querySelector('.auth-card form'); f.noValidate = true; f.querySelector('#email').value = 'not-an-email'; f.querySelector('#phone').value = '123'; f.submit(); })()`);
+  check('A3e', 'Step 2 rejects a bad email and phone, and asks where to send the code', /valid email/i.test(await errs()) && /mobile number/i.test(await errs()) && /Choose where/.test(await errs()), await errs());
+  const PHONE = testPhone();
+  await p.nav(`(() => { const f = document.querySelector('.auth-card form'); f.querySelector('#email').value = '${EMAIL}'; f.querySelector('#phone').value = '0${PHONE.slice(4)}'; f.querySelector('input[value=phone]').checked = true; f.submit(); })()`);
+  check('A3f', 'Choosing SMS texts a 4-digit code to the number and opens step 3', (await p.path()) === '/register/verify' && /^\d{4}$/.test(smsCode(PHONE)) && +q1(`select count(*) from users where email='${EMAIL}'`) === 0, await p.path());
+  const right = smsCode(PHONE), wrong = right === '0000' ? '1111' : '0000';
+  await p.nav(`(() => { const f = document.querySelector('form[action$="/register/verify"]'); f.querySelector('#code').value = '${wrong}'; f.submit(); })()`);
+  check('A3g', 'A wrong code is refused, with the tries left', /4 tries left/.test(await errs()) && +q1(`select count(*) from users where email='${EMAIL}'`) === 0, await errs());
+  await p.nav(`(() => { const f = document.querySelector('form[action$="/register/verify"]'); f.querySelector('#code').value = '${right}'; f.submit(); })()`);
+  check('A4', 'The right code makes the account and opens "Add transaction" with a welcome message', (await p.path()).startsWith('/transactions/create') && /Welcome to BizFlow/.test(await p.flash()), await p.path());
+  check('A4b', 'The account keeps the phone number and notes it was checked by SMS', q1(`select concat(phone, '|', phone_verified_at is not null, '|', email_verified_at is null) from users where email='${EMAIL}'`) === `${PHONE}|1|1`);
   check('A5', 'Password is stored hashed, never as typed', (() => { const h = q1(`select password_hash from users where email='${EMAIL}'`) || ''; return h.startsWith('$2y$') || h.startsWith('$argon2'); })());
   await p.nav("document.querySelector('form[action$=\"/logout\"]').submit()");
   check('A6', 'Sign out works', /signed out/i.test(await p.flash()) || (await p.path()) === '/', await p.path());
-  await p.go(B + '/register');
-  await p.nav(`(() => { const f = document.querySelector('.auth-card form'); f.querySelector('#name').value = 'Again'; f.querySelector('#email').value = '${EMAIL}'; f.querySelector('#password').value = '${PW}'; f.querySelector('#password_confirm').value = '${PW}'; f.submit(); })()`);
-  check('A7', 'Signing up twice with the same email is refused', /already exists/.test(await p.text()));
+  await signUpUI(p, 'Again', EMAIL, PW);
+  check('A7', 'Signing up twice with the same email is refused', /already exists/.test(await p.text()) && (await p.path()) === '/register/contact');
   await p.go(B + '/login');
   await p.nav(`(() => { const f = document.querySelector('.auth-card form'); f.querySelector('#email').value = '${EMAIL}'; f.querySelector('#password').value = 'wrong-password'; f.submit(); })()`);
   check('A8', 'Wrong password: one general message (does not say which part was wrong)', /Incorrect email or password/.test(await p.text()) && (await p.path()).startsWith('/login'));
@@ -713,8 +724,7 @@ try {
 
   // Second account: delete it through the Profile page.
   await p.nav("document.querySelector('form[action$=\"/logout\"]').submit()");
-  await p.go(B + '/register');
-  await p.nav(`(() => { const f = document.querySelector('.auth-card form'); f.querySelector('#name').value = 'QA Delete'; f.querySelector('#email').value = '${EMAIL2}'; f.querySelector('#password').value = '${PW}'; f.querySelector('#password_confirm').value = '${PW}'; f.submit(); })()`);
+  await signUpUI(p, 'QA Delete', EMAIL2, PW);
   await p.go(B + '/transactions/create');
   await p.nav(`(() => { const f = document.getElementById('txn-form'); f.elements.category.value='Deposit'; f.elements.provider.value='Airtel Money'; f.elements.amount.value='99'; f.requestSubmit(); })()`, 800);
   const uid2 = +q1(`select id from users where email='${EMAIL2}'`);

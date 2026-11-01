@@ -108,6 +108,24 @@ export class Page {
   close() { try { this.ws.close(); } catch {} this.proc.kill(); }
 }
 
+/** The newest sign-up code texted to this number (the "log" SMS driver writes storage/sms.log). */
+export function smsCode(phone) {
+  const log = fs.existsSync(path.join(APP, 'storage/sms.log')) ? fs.readFileSync(path.join(APP, 'storage/sms.log'), 'utf8') : '';
+  const msgs = log.split(/^=== .* ===$/m).filter((m) => m.includes('To: ' + phone + '\n'));
+  return ((msgs.pop() || '').match(/code is (\d{4})/) || [])[1] || '';
+}
+/** A made-up Zambian mobile number, in the form BizFlow stores it. */
+export const testPhone = () => '+26097' + String(Math.floor(Math.random() * 1e7)).padStart(7, '0');
+
+/** Sign up through the three pages: name and password, then email and phone (code by SMS), then the code. */
+export async function signUpUI(p, name, email, pw, { base = B, phone = testPhone() } = {}) {
+  await p.go(base + '/register');
+  await p.nav(`(() => { const f = document.querySelector('.auth-card form'); f.querySelector('#name').value = ${JSON.stringify(name)}; f.querySelector('#password').value = ${JSON.stringify(pw)}; f.querySelector('#password_confirm').value = ${JSON.stringify(pw)}; f.submit(); })()`);
+  await p.nav(`(() => { const f = document.querySelector('.auth-card form'); f.querySelector('#email').value = ${JSON.stringify(email)}; f.querySelector('#phone').value = ${JSON.stringify(phone)}; f.querySelector('input[value=phone]').checked = true; f.submit(); })()`);
+  if (!(await p.path()).startsWith('/register/verify')) return;
+  await p.nav(`(() => { const f = document.querySelector('form[action$="/register/verify"]'); f.querySelector('#code').value = '${smsCode(phone)}'; f.submit(); })()`);
+}
+
 /** Kwacha text like "K 1,234.50" or "- K 20.00" to a number. */
 export const kw = (s) => { const n = parseFloat(String(s).replace(/[^0-9.]/g, '')); return /-\s*K|^-/.test(String(s).trim()) ? -n : n; };
 export const money = (n) => 'K ' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

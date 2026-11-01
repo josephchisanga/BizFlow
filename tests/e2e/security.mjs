@@ -3,7 +3,7 @@
 // harmful text is typed into forms, and blocked files and headers are checked.
 // Development only; creates two accounts and deletes them at the end.
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import http from 'node:http';
-import { OUT, APP, PHP, B, sleep, q, q1, section, check, saveResults, launch, results } from './lib.mjs';
+import { OUT, APP, PHP, B, sleep, q, q1, section, check, saveResults, launch, results, smsCode, testPhone } from './lib.mjs';
 
 const PW = 'Sec9-' + crypto.randomBytes(6).toString('hex');
 const A = 'qa-sec-a@example.test', Bm = 'qa-sec-b@example.test';
@@ -38,8 +38,10 @@ const loc = (r) => (r.headers.get('location') || '').replace(/^https?:\/\/[^/]+/
 const today = new Date().toISOString().slice(0, 10);
 
 async function signUp(c, email, name) {
-  const t = await c.token('/register');
-  return c.post('/register', { _csrf: t, name, email, password: PW, password_confirm: PW });
+  const phone = testPhone();
+  await c.post('/register', { _csrf: await c.token('/register'), name, password: PW, password_confirm: PW });
+  await c.post('/register/contact', { _csrf: await c.token('/register/contact'), email, phone, method: 'phone' });
+  return c.post('/register/verify', { _csrf: await c.token('/register/verify'), code: smsCode(phone) });
 }
 async function logIn(c, email, password = PW) {
   const t = await c.token('/login');

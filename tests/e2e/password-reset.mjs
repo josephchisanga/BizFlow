@@ -4,7 +4,7 @@
 // server sending real SMTP. Creates a test account and deletes it at the end.
 import { spawn, execFile } from 'node:child_process'; import { promisify } from 'node:util';
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
-import { HERE, OUT, APP, PHP, sleep, q, q1, section, check, saveResults, launch, results } from './lib.mjs';
+import { HERE, OUT, APP, PHP, sleep, q, q1, section, check, saveResults, launch, results, signUpUI } from './lib.mjs';
 import { startSink, makeCert } from './smtp-sink.mjs';
 
 const run = promisify(execFile);
@@ -57,8 +57,7 @@ try {
   const p = page;
   await p.size(390, 800, true);
   // A test account, made through the normal sign-up page.
-  await p.go(B + '/register');
-  await p.nav(`(() => { const f = document.querySelector('.auth-card form'); f.querySelector('#name').value = 'Reset Trader'; f.querySelector('#email').value = '${EMAIL}'; f.querySelector('#password').value = '${PW}'; f.querySelector('#password_confirm').value = '${PW}'; f.submit(); })()`);
+  await signUpUI(p, 'Reset Trader', EMAIL, PW, { base: B });
   const uid = +q1(`select id from users where email='${EMAIL}'`);
   await p.go(B + '/forgot-password');
   check('F0', 'A signed-in user is sent to the dashboard instead', (await p.path()) === '/dashboard');

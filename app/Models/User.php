@@ -53,6 +53,20 @@ final class User
         );
     }
 
+    /**
+     * Create an account from a finished sign-up: the password is already a hash,
+     * and $verified ("email" or "phone") is the contact the sign-up code went to.
+     * @return int the new user's id
+     */
+    public static function createVerified(string $name, string $email, string $phone, string $passwordHash, string $verified): int
+    {
+        return Database::insert(
+            'INSERT INTO users (name, email, phone, password_hash, email_verified_at, phone_verified_at)
+             VALUES (?, ?, ?, ?, ' . ($verified === 'email' ? 'NOW()' : 'NULL') . ', ' . ($verified === 'phone' ? 'NOW()' : 'NULL') . ')',
+            [trim($name), strtolower(trim($email)), $phone, $passwordHash]
+        );
+    }
+
     /** Update the editable profile fields (name, phone, business name). */
     public static function updateProfile(int $id, string $name, ?string $phone, ?string $businessName): int
     {

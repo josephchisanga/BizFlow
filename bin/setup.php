@@ -74,6 +74,8 @@ try {
         "ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `post_days` VARCHAR(20) DEFAULT NULL AFTER `business_name`",
         "ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `post_hour` TINYINT UNSIGNED DEFAULT NULL AFTER `post_days`",
         "ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `post_done_on` DATE DEFAULT NULL AFTER `post_hour`",
+        "ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `email_verified_at` DATETIME DEFAULT NULL AFTER `post_done_on`",
+        "ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `phone_verified_at` DATETIME DEFAULT NULL AFTER `email_verified_at`",
     ];
     foreach ($migrations as $m) {
         $pdo->exec($m);

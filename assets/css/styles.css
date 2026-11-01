@@ -710,6 +710,7 @@ code {
 .auth-card__head { text-align: center; margin-bottom: 1.5rem; }
 .auth-card__title { font-size: 1.6rem; }
 .auth-card__subtitle { color: var(--ink-500); margin: 0; }
+.auth-card__subtitle strong { white-space: nowrap; }
 .auth-card__alt { text-align: center; margin: 1.4rem 0 0; color: var(--ink-500); }
 .pw-field { position: relative; }
 .pw-field .field__input { padding-right: 4.6rem; }
@@ -723,6 +724,17 @@ code {
 /* Forgot password: the code box and "send a new code" */
 .otp-input { font-size: 1.6rem; letter-spacing: 0.6em; text-align: center; font-variant-numeric: tabular-nums; padding-left: 0.6em; }
 .auth-card__resend { margin: 1rem 0 0; color: var(--ink-500); font-size: 0.9rem; line-height: 1.5; text-align: center; }
+/* Sign up: "Step 1 of 3", and the email-or-SMS choice for the code */
+.auth-card__step { margin: 0 0 0.3rem; color: var(--brand-700); font-size: 0.82rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+@media (prefers-color-scheme: dark) { .auth-card__step { color: var(--brand-300); } }
+.verify-choice { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-width: 0; }
+.verify-choice__option { display: flex; align-items: flex-start; gap: 0.7rem; margin-top: 0.5rem; padding: 0.8rem 0.9rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-elevated); cursor: pointer; }
+.verify-choice__option:has(input:checked) { border-color: var(--brand-500); box-shadow: 0 0 0 1px var(--brand-500); background: var(--brand-100); }
+.verify-choice__option:has(input:focus-visible) { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+.verify-choice__option input { width: 1.15rem; height: 1.15rem; margin: 0.15rem 0 0; accent-color: var(--brand-600); flex: none; }
+.verify-choice__option span { display: flex; flex-direction: column; gap: 0.1rem; }
+.verify-choice__option small { color: var(--ink-500); font-size: 0.85rem; }
+.verify-choice__option.is-off { opacity: 0.6; cursor: not-allowed; }
 .link-button { padding: 0; border: 0; background: none; color: var(--brand-700); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .link-button:disabled { color: var(--ink-500); text-decoration: none; cursor: default; }
 @media (prefers-color-scheme: dark) { .link-button { color: var(--brand-300); } }

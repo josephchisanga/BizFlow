@@ -29,4 +29,16 @@ return [
         'from_address' => 'your-account@gmail.com',
         'from_name'    => 'BizFlow',
     ],
+
+    // Text messages for sign-up codes, using Bluepeak SMS
+    // (sms.bluepeacktechnologies.com):
+    //   1. Create an account; the API key (bp_live_...) is on the dashboard.
+    //   2. Top up by MTN MoMo or Airtel Money (K0.70 per message beyond the
+    //      plan) and wait until the top-up shows as confirmed.
+    // Check it with:  php bin/send-test-sms.php 0971234567
+    // Africa's Talking or Twilio work too: see the 'sms' settings in config.php.
+    'sms' => [
+        'driver'  => 'bluepeak',
+        'api_key' => 'bp_live_your_key',
+    ],
 ];

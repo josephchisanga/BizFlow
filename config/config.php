@@ -79,6 +79,23 @@ $config = [
         'verify_peer'  => env('MAIL_VERIFY_PEER', 'true') === 'true',
         'log_file'     => dirname(__DIR__) . '/storage/mail.log',
     ],
+
+    // ----- Text messages (sign-up codes by SMS) -----
+    // "bluepeak" (Bluepeak SMS, Zambia), "africastalking" (Africa's Talking)
+    // or "twilio" send real messages. "log" writes them to storage/sms.log
+    // instead; it only works on this computer (localhost), for development.
+    // Put real values in config/secrets.php or environment variables.
+    'sms' => [
+        'driver'      => env('SMS_DRIVER', 'log'),            // bluepeak | africastalking | twilio | log
+        'api_key'     => env('SMS_API_KEY', ''),              // Bluepeak key (bp_live_...) or Africa's Talking API key
+        'base_url'    => env('SMS_BASE_URL', 'https://sms.bluepeacktechnologies.com'), // Bluepeak only
+        'username'    => env('SMS_USERNAME', ''),             // Africa's Talking app username ("sandbox" for tests)
+        'account_sid' => env('SMS_ACCOUNT_SID', ''),          // Twilio account SID
+        'auth_token'  => env('SMS_AUTH_TOKEN', ''),           // Twilio auth token
+        'from'        => env('SMS_FROM', ''),                 // sender ID or number (Twilio: required)
+        'timeout'     => (int) env('SMS_TIMEOUT', '15'),      // seconds
+        'log_file'    => dirname(__DIR__) . '/storage/sms.log',
+    ],
 ];
 
 // Settings for this server only (passwords, mail account), kept out of the

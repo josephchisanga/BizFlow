@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS `users` (
   `post_days`     VARCHAR(20)  DEFAULT NULL,  -- posting plan: ISO weekdays, e.g. "1,3,5" (Mon, Wed, Fri)
   `post_hour`     TINYINT UNSIGNED DEFAULT NULL, -- reminder hour (0-23) for the phone calendar
   `post_done_on`  DATE         DEFAULT NULL,  -- last day the trader ticked "Done for today"
+  `email_verified_at` DATETIME DEFAULT NULL,  -- when a sign-up code sent to the email was entered
+  `phone_verified_at` DATETIME DEFAULT NULL,  -- when a sign-up code sent by SMS was entered
   `created_at`    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at`    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
