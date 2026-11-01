@@ -93,7 +93,7 @@ $config = [
         'account_sid' => env('SMS_ACCOUNT_SID', ''),          // Twilio account SID
         'auth_token'  => env('SMS_AUTH_TOKEN', ''),           // Twilio auth token
         'from'        => env('SMS_FROM', ''),                 // sender ID or number (Twilio: required)
-        'timeout'     => (int) env('SMS_TIMEOUT', '15'),      // seconds
+        'timeout'     => (int) env('SMS_TIMEOUT', '30'),      // seconds
         'log_file'    => dirname(__DIR__) . '/storage/sms.log',
     ],
 ];

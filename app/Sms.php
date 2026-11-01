@@ -133,7 +133,8 @@ final class Sms
                     401     => 'the API key is missing, wrong or revoked',
                     402     => 'not enough balance (top up at ' . ($json['topup_url'] ?? 'the Bluepeak dashboard') . ')',
                     403     => 'the account is suspended',
-                    default => trim(($json['error'] ?? substr($body, 0, 160)) . ' ' . json_encode($json['details'] ?? '')),
+                    503     => 'Bluepeak cannot send right now (' . ($json['error'] ?? 'service unavailable') . '); try again later or contact Bluepeak',
+                    default => trim(($json['error'] ?? substr($body, 0, 160)) . (isset($json['details']) ? ' ' . json_encode($json['details']) : '')),
                 };
                 return $this->fail("Bluepeak refused the message: {$status} {$why}");
 
