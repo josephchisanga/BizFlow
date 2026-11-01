@@ -167,7 +167,7 @@ try {
   const XSS = `<script>window.__xss=1</script><img src=x onerror="window.__xss=2">`;
   await addTxn(b, { amount: '12', note: XSS, reference: `"><svg onload=window.__xss=3>` });
   const pt = await b.token('/profile');
-  await b.post('/profile/update', { _csrf: pt, name: `B <b onmouseover=x>${'<script>window.__xss=4</script>'}`, phone: '097', business_name: `<img src=x onerror=window.__xss=5>` });
+  await b.post('/profile/update', { _csrf: pt, name: `B <b onmouseover=x>${'<script>window.__xss=4</script>'}`, phone: testPhone(), business_name: `<img src=x onerror=window.__xss=5>` });
   const page = await launch(9404);
   await page.send('Network.setCookie', { name: 'bizflow_session', value: b.sid, domain: 'localhost', path: new URL(B).pathname });
   const xssPages = ['/dashboard', '/transactions?period=all', '/reports?period=all', '/reports/statement?period=all', '/profile', '/transactions?q=%3Cscript%3Ewindow.__xss%3D6%3C%2Fscript%3E', '/reports?period=custom&from=%22%3E%3Cscript%3Ewindow.__xss%3D7%3C%2Fscript%3E'];

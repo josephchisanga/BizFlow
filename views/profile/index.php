@@ -41,7 +41,7 @@ $options = [
       <?php if (isset($errors['phone'])): ?>
         <p class="field__error"><?= e($errors['phone']) ?></p>
       <?php else: ?>
-        <p class="field__hint">Kept private. It is not shown on your screens, statements or reports.</p>
+        <p class="field__hint">Kept private: it is not shown on your statements or reports. If you forget your password, we can text a code to it.</p>
       <?php endif; ?>
     </div>
 

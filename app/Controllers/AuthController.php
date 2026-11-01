@@ -115,6 +115,10 @@ final class AuthController
         if (!isset($v->errors()['email']) && User::emailExists($v->value('email'))) {
             $v->addError('email', 'An account with this email already exists.');
         }
+        // One account per number, so a password-reset text reaches the right account.
+        if (!isset($v->errors()['phone']) && User::phoneTaken($phone)) {
+            $v->addError('phone', 'An account with this phone number already exists.');
+        }
 
         $s['email'] = strtolower(trim($v->value('email')));
         $s['phone_typed'] = trim((string) ($_POST['phone'] ?? ''));
@@ -187,11 +191,12 @@ final class AuthController
             return;
         }
 
-        // Someone may have used the email while this code was on its way.
-        if (User::emailExists($s['email'])) {
+        // Someone may have used the email or number while this code was on its way.
+        $taken = User::emailExists($s['email']) ? 'email' : (User::phoneTaken($s['phone']) ? 'phone number' : null);
+        if ($taken !== null) {
             unset($_SESSION['signup']['code_hash']);
             $_SESSION['signup']['method'] = '';
-            flash('error', 'An account with this email already exists. Sign in, or use a different email.');
+            flash('error', "An account with this {$taken} already exists. Sign in, or use a different {$taken}.");
             redirect('register/contact');
         }
 

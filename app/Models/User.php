@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Database;
+use App\Sms;
 
 /**
  * User model, data access for the `users` table.
@@ -30,6 +31,36 @@ final class User
     public static function emailExists(string $email): bool
     {
         return self::findByEmail($email) !== null;
+    }
+
+    /**
+     * Accounts whose mobile number is $phone (international form, +260...).
+     * Numbers saved before they were stored in that form ("097 123 4567") are
+     * compared in that form too, so they still match.
+     * @return array<int, array<string, mixed>>
+     */
+    public static function allByPhone(string $phone): array
+    {
+        $rows = Database::all("SELECT * FROM users WHERE phone IS NOT NULL AND phone <> ''");
+        return array_values(array_filter($rows, static fn (array $u): bool => Sms::normalise((string) $u['phone']) === $phone));
+    }
+
+    /** The one account with this mobile number, or null (none, or more than one). */
+    public static function findByPhone(string $phone): ?array
+    {
+        $found = self::allByPhone($phone);
+        return count($found) === 1 ? $found[0] : null;
+    }
+
+    /** True when another account (not $exceptId) already uses this mobile number. */
+    public static function phoneTaken(string $phone, ?int $exceptId = null): bool
+    {
+        foreach (self::allByPhone($phone) as $u) {
+            if ((int) $u['id'] !== $exceptId) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

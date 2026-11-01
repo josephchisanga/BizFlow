@@ -1,11 +1,13 @@
-<?php /** @var array $errors @var string $email (masked) @var int $wait seconds before a new code may be asked for
- *  Forgot password, step 2: the 4-digit code from the email. */ ?>
+<?php /** @var array $errors @var string $via "email" or "phone" @var string $to where the code went
+ *  @var string $masked $to with most of it hidden @var int $wait seconds before a new code may be asked for
+ *  Forgot password, step 2: the 4-digit code from the email or text message. */
+$byText = $via === 'phone'; ?>
 <section class="section auth">
   <div class="container auth__container">
     <div class="auth-card">
       <div class="auth-card__head">
         <h1 class="auth-card__title">Enter your code</h1>
-        <p class="auth-card__subtitle">We sent a 4-digit code to <strong><?= e($email) ?></strong>, if an account uses that email.</p>
+        <p class="auth-card__subtitle">We sent a 4-digit code <?= $byText ? 'by SMS' : '' ?> to <strong><?= e($masked) ?></strong>, if an account uses that <?= $byText ? 'number' : 'email' ?>.</p>
       </div>
 
       <form method="post" action="<?= e(url('reset-password')) ?>" novalidate>
@@ -26,15 +28,16 @@
 
       <form class="auth-card__resend" method="post" action="<?= e(url('forgot-password')) ?>">
         <?= csrf_field() ?>
-        <input type="hidden" name="email" value="<?= e((string) ($_SESSION['reset_email'] ?? '')) ?>" />
-        <span>No email after a few minutes? Check your spam folder, or</span>
+        <input type="hidden" name="method" value="<?= e($via) ?>" />
+        <input type="hidden" name="<?= $byText ? 'phone' : 'email' ?>" value="<?= e($to) ?>" />
+        <span><?= $byText ? 'No text after a few minutes?' : 'No email after a few minutes? Check your spam folder, or' ?></span>
         <button class="link-button" type="submit" id="resend" <?= $wait > 0 ? 'disabled data-wait="' . (int) $wait . '"' : '' ?>>
           send a new code<?= $wait > 0 ? ' (' . (int) $wait . 's)' : '' ?>
         </button>
       </form>
 
       <p class="auth-card__alt">
-        <a href="<?= e(url('forgot-password')) ?>">Use a different email</a> · <a href="<?= e(url('login')) ?>">Sign in</a>
+        <a href="<?= e(url('forgot-password')) ?>">Use a different email or number</a> · <a href="<?= e(url('login')) ?>">Sign in</a>
       </p>
     </div>
   </div>

@@ -262,12 +262,16 @@ earlier posting plan and reminders were removed; the old `users.post_days`,
   the account and all its transactions.
 - **Change password** (current password needed; wrong
   guesses count towards the same 15-minute pause as signing in).
-- **Forgotten password (email code):** "Forgot your password?" on Log in emails a
-  4-digit code to the account's address (`app/Controllers/PasswordResetController.php`).
+- **Forgotten password (email or SMS code):** "Forgot your password?" on Log in
+  lets the trader choose email or SMS, then sends a 4-digit code to the
+  account's email or to the mobile number on the account
+  (`app/Controllers/PasswordResetController.php`). Numbers are matched in the
+  +260 form however they are typed; sign-up and Profile allow each number on one
+  account only, and a number found on two older accounts gets no code.
   Only a hash of the code is stored (table `password_resets`). It works once,
   for 10 minutes, and stops after 5 wrong tries; at most 3 codes an hour (one a
   minute) per account, none after 15 wrong tries in a day. The pages give the
-  same answers whether or not an email has an account. The right code allows a
+  same answers whether or not an email or number has an account. The right code allows a
   new password (typed twice) for 10 minutes in that browser; then every code
   ends, any sign-in pause is lifted and a "your password was changed" email is
   sent. See **Email setup** below.
@@ -545,7 +549,7 @@ Notes:
 - Gmail allows about 500 emails a day, far more than password resets need.
 - On this computer (localhost) with no mail settings, codes are written to
   `storage/mail.log` instead (development only; never served). On a real
-  server with no mail settings, "Forgot your password?" says email reset is
+  server with neither mail nor SMS set up, "Forgot your password?" says reset is
   unavailable and points to the administrator, who can still use
   `php bin/reset-password.php`.
 

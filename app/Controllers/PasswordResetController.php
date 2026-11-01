@@ -8,18 +8,23 @@ use App\LoginThrottle;
 use App\Mailer;
 use App\Models\PasswordReset;
 use App\Models\User;
+use App\Sms;
 use App\Validator;
 
 /**
- * "Forgot your password?": a 4-digit code is emailed to the account's address.
+ * "Forgot your password?": the trader chooses email or SMS, types the
+ * account's email or mobile number, and a 4-digit code is sent to it.
  *
  * Rules (all checked on the server):
+ * - The code goes only to the email or number that was typed, and only when
+ *   it belongs to an account. A number used by more than one account is
+ *   treated as no account (sign-up and Profile no longer allow that).
  * - The code is random (random_int) and only its hash is stored.
  * - It works once, for 10 minutes, and stops after 5 wrong tries.
  * - At most 3 codes an hour per account, and one a minute; after 15 wrong
  *   tries in a day no new codes are sent for that account.
- * - The pages never say whether an email has an account: the same messages
- *   are shown either way.
+ * - The pages never say whether an email or number has an account: the same
+ *   messages are shown either way.
  * - After the right code, the new password must be set within 10 minutes, in
  *   the same browser. The password change ends all codes, lifts any sign-in
  *   pause, and a "your password was changed" email is sent.
@@ -33,13 +38,13 @@ final class PasswordResetController
     public const WRONG_TRIES_PER_DAY = 15;
     public const NEW_PASSWORD_SECONDS = 600;
 
-    /* --------------------------- 1. Your email --------------------------- */
+    /* -------------------- 1. Your email or mobile number ------------------- */
 
     /** GET /forgot-password */
     public function showForgot(): void
     {
         require_guest();
-        view('auth/forgot', ['title' => 'Forgot password, BizFlow', 'errors' => [], 'available' => Mailer::fromConfig()->isConfigured()]);
+        $this->forgotView([], (string) ($_SESSION['reset_via'] ?? ''));
     }
 
     /** POST /forgot-password, send a code (or say the same thing when there is no account). */
@@ -47,31 +52,48 @@ final class PasswordResetController
     {
         require_guest();
         require_csrf('forgot-password');
-        $mailer = Mailer::fromConfig();
-        if (!$mailer->isConfigured()) {
-            flash('error', 'Resetting your password by email is not available right now. Please ask the BizFlow administrator.');
+        $available = self::channels();
+        if (!$available['email'] && !$available['phone']) {
+            flash('error', 'Resetting your password is not available right now. Please ask the BizFlow administrator.');
             redirect('forgot-password');
         }
 
+        $via = (string) ($_POST['method'] ?? '');
         $v = new Validator($_POST);
-        $v->required('email', 'Email')->email('email');
-        if ($v->fails()) {
+        $to = null;
+        if (!in_array($via, ['email', 'phone'], true)) {
+            $v->addError('method', 'Choose how we should send your code.');
+        } elseif (!$available[$via]) {
+            $v->addError('method', $via === 'email'
+                ? 'Sending codes by email is not available right now. Please choose SMS.'
+                : 'Sending codes by SMS is not available right now. Please choose email.');
+        } elseif ($via === 'email') {
+            $v->required('email', 'Email')->email('email');
+            $to = $v->fails() ? null : strtolower(trim($v->value('email')));
+        } else {
+            $v->required('phone', 'Mobile number');
+            $to = Sms::normalise((string) ($_POST['phone'] ?? ''));
+            if (!isset($v->errors()['phone']) && $to === null) {
+                $v->addError('phone', 'Enter a mobile number, for example 0971234567. Numbers outside Zambia start with + and the country code.');
+            }
+        }
+        if ($v->fails() || $to === null) {
             set_old($_POST);
-            view('auth/forgot', ['title' => 'Forgot password, BizFlow', 'errors' => $v->errors(), 'available' => true], 422);
+            $this->forgotView($v->errors(), $via, 422);
             return;
         }
-        $email = strtolower(trim($v->value('email')));
 
-        // One request a minute from this browser, whatever the email.
+        // One request a minute from this browser, whatever the email or number.
         $since = time() - (int) ($_SESSION['reset_sent_at'] ?? 0);
         if ($since < self::RESEND_SECONDS) {
-            $_SESSION['reset_email'] = $email;
+            $_SESSION['reset_via'] = $via;
+            $_SESSION['reset_to'] = $to;
             flash('error', 'Please wait ' . (self::RESEND_SECONDS - $since) . ' seconds before asking for another code.');
             redirect('reset-password');
         }
 
         PasswordReset::purgeOld();
-        $user = User::findByEmail($email);
+        $user = self::account($via, $to);
         if ($user !== null) {
             $uid = (int) $user['id'];
             $recentOk = PasswordReset::countRecent($uid, 60) < self::CODES_PER_HOUR
@@ -81,9 +103,14 @@ final class PasswordResetController
                 PasswordReset::invalidateAll($uid);   // only the newest code works
                 $code = str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
                 $id = PasswordReset::create($uid, password_hash($code, PASSWORD_DEFAULT), self::CODE_MINUTES);
-                if (!$mailer->send($email, 'Your BizFlow password reset code', ...$this->codeEmail($user, $code))) {
+                $sent = $via === 'email'
+                    ? Mailer::fromConfig()->send($to, 'Your BizFlow password reset code', ...$this->codeEmail($user, $code))
+                    : Sms::fromConfig()->send($to, "Your BizFlow password reset code is {$code}. It works for "
+                        . self::CODE_MINUTES . ' minutes. Do not share it with anyone.');
+                if (!$sent) {
                     PasswordReset::markUsed($id);
-                    flash('error', 'We could not send the email just now. Please try again in a few minutes, or ask the BizFlow administrator.');
+                    flash('error', 'We could not send the ' . ($via === 'email' ? 'email' : 'text message')
+                        . ' just now. Please try again in a few minutes, or choose the other way.');
                     redirect('forgot-password');
                 }
             }
@@ -93,12 +120,14 @@ final class PasswordResetController
             usleep(random_int(300000, 900000));
         }
 
-        $_SESSION['reset_email'] = $email;
+        $_SESSION['reset_via'] = $via;
+        $_SESSION['reset_to'] = $to;
         $_SESSION['reset_sent_at'] = time();
         $_SESSION['reset_fake_tries'] = 0;
         unset($_SESSION['reset_ok']);
-        flash('success', 'If an account uses that email, we have sent it a 4-digit code. It works for '
-            . self::CODE_MINUTES . ' minutes. Check your spam folder too.');
+        flash('success', $via === 'email'
+            ? 'If an account uses that email, we have sent it a 4-digit code. It works for ' . self::CODE_MINUTES . ' minutes. Check your spam folder too.'
+            : 'If an account uses that number, we have texted it a 4-digit code. It works for ' . self::CODE_MINUTES . ' minutes.');
         redirect('reset-password');
     }
 
@@ -108,15 +137,10 @@ final class PasswordResetController
     public function showCode(): void
     {
         require_guest();
-        if (empty($_SESSION['reset_email'])) {
+        if (empty($_SESSION['reset_to'])) {
             redirect('forgot-password');
         }
-        view('auth/reset-code', [
-            'title'  => 'Enter your code, BizFlow',
-            'errors' => [],
-            'email'  => self::mask((string) $_SESSION['reset_email']),
-            'wait'   => max(0, self::RESEND_SECONDS - (time() - (int) ($_SESSION['reset_sent_at'] ?? 0))),
-        ]);
+        $this->codeView([]);
     }
 
     /** POST /reset-password, check the code. */
@@ -124,19 +148,19 @@ final class PasswordResetController
     {
         require_guest();
         require_csrf('reset-password');
-        $email = (string) ($_SESSION['reset_email'] ?? '');
-        if ($email === '') {
+        $to = (string) ($_SESSION['reset_to'] ?? '');
+        if ($to === '') {
             redirect('forgot-password');
         }
         $code = preg_replace('/\s+/', '', (string) ($_POST['code'] ?? ''));
         if (!preg_match('/^\d{4}$/', $code)) {
-            $this->codeError('Enter the 4-digit code from the email.');
+            $this->codeError('Enter the 4-digit code we sent you.');
             return;
         }
 
         $expired = 'This code has expired or has already been used. Ask for a new code.';
         $tooMany = 'Too many wrong codes. This code no longer works. Ask for a new code.';
-        $user = User::findByEmail($email);
+        $user = self::account((string) ($_SESSION['reset_via'] ?? ''), $to);
 
         if ($user === null) {
             // No account: behave like a real code that is never right.
@@ -172,7 +196,7 @@ final class PasswordResetController
         PasswordReset::markUsed((int) $row['id']);
         session_regenerate_id(true);
         $_SESSION['reset_ok'] = ['user_id' => (int) $user['id'], 'until' => time() + self::NEW_PASSWORD_SECONDS];
-        unset($_SESSION['reset_email'], $_SESSION['reset_sent_at'], $_SESSION['reset_fake_tries']);
+        unset($_SESSION['reset_via'], $_SESSION['reset_to'], $_SESSION['reset_sent_at'], $_SESSION['reset_fake_tries']);
         redirect('reset-password/new');
     }
 
@@ -237,14 +261,49 @@ final class PasswordResetController
         return User::findById((int) $ok['user_id']);
     }
 
-    private function codeError(string $message): void
+    /** Which ways of sending a code work with the current settings. */
+    private static function channels(): array
     {
+        return ['email' => Mailer::fromConfig()->isConfigured(), 'phone' => Sms::fromConfig()->isConfigured()];
+    }
+
+    /** The account with this email or mobile number ($via "email" or "phone"), or null. */
+    private static function account(string $via, string $to): ?array
+    {
+        return match ($via) {
+            'email' => User::findByEmail($to),
+            'phone' => User::findByPhone($to),
+            default => null,
+        };
+    }
+
+    private function forgotView(array $errors, string $via, int $status = 200): void
+    {
+        view('auth/forgot', [
+            'title'     => 'Forgot password, BizFlow',
+            'errors'    => $errors,
+            'method'    => $via,
+            'available' => self::channels(),
+        ], $status);
+    }
+
+    private function codeView(array $errors, int $status = 200): void
+    {
+        $via = (string) ($_SESSION['reset_via'] ?? 'email');
+        $to = (string) ($_SESSION['reset_to'] ?? '');
         view('auth/reset-code', [
             'title'  => 'Enter your code, BizFlow',
-            'errors' => ['code' => $message],
-            'email'  => self::mask((string) ($_SESSION['reset_email'] ?? '')),
+            'errors' => $errors,
+            'via'    => $via,
+            'to'     => $to,
+            'masked' => $via === 'phone' ? Sms::mask($to) : self::mask($to),
             'wait'   => max(0, self::RESEND_SECONDS - (time() - (int) ($_SESSION['reset_sent_at'] ?? 0))),
-        ], 422);
+        ], $status);
+    }
+
+    private function codeError(string $message): void
+    {
+        $this->codeView(['code' => $message], 422);
     }
 
     private static function triesLeft(int $left): string

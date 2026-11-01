@@ -6,13 +6,14 @@ namespace App\Controllers;
 
 use App\Auth;
 use App\LoginThrottle;
+use App\Sms;
 use App\Validator;
 use App\Models\User;
 
 /**
  * Account profile, lets a signed-in trader set the details that appear on
- * their financial statement (name, business name) and an optional mobile
- * number, which is kept on the account but not shown anywhere.
+ * their financial statement (name, business name) and a mobile number, which
+ * can receive a password-reset code by SMS.
  */
 final class ProfileController
 {
@@ -36,6 +37,16 @@ final class ProfileController
         $v->required('name', 'Full name')->max('name', 120, 'Full name');
         $v->max('phone', 30, 'Mobile number');
         $v->max('business_name', 160, 'Business name');
+        // Saved as +260..., so "Forgot your password?" can find the account by it.
+        $typed = trim((string) ($_POST['phone'] ?? ''));
+        $phone = $typed === '' ? null : Sms::normalise($typed);
+        if (!isset($v->errors()['phone']) && $typed !== '') {
+            if ($phone === null) {
+                $v->addError('phone', 'Enter a mobile number, for example 0971234567. Numbers outside Zambia start with + and the country code.');
+            } elseif (User::phoneTaken($phone, (int) Auth::id())) {
+                $v->addError('phone', 'Another account already uses this mobile number.');
+            }
+        }
 
         if ($v->fails()) {
             set_old($_POST);
@@ -50,7 +61,7 @@ final class ProfileController
         User::updateProfile(
             (int) Auth::id(),
             $v->value('name'),
-            $v->value('phone'),
+            $phone,
             $v->value('business_name')
         );
         Auth::refresh();

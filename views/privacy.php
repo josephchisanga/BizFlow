@@ -36,7 +36,7 @@
     <h2>Sign-up and password-reset codes</h2>
     <ul>
       <li><strong>By email:</strong> the code is sent from BizFlow's Gmail account (bizflow07@gmail.com), so Google handles your email address and the message.</li>
-      <li><strong>By text message</strong> (sign-up only): the code is sent through Bluepeak SMS, a Zambian text-message service, so Bluepeak receives your mobile number and the message.</li>
+      <li><strong>By text message:</strong> the code is sent through Bluepeak SMS, a Zambian text-message service, so Bluepeak receives your mobile number and the message.</li>
       <li>These messages contain only the code and a short note. They never include your transactions, balance or password.</li>
     </ul>
 

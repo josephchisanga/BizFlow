@@ -1,10 +1,10 @@
-// Forgot password with a 4-digit email code: the mail sender against a local
+// Forgot password with a 4-digit code by email or SMS: the mail sender against a local
 // SMTP server (STARTTLS, SSL, certificate checks, refused logins, server
 // down), then the whole journey in Chrome with BizFlow on PHP's built-in
 // server sending real SMTP. Creates a test account and deletes it at the end.
 import { spawn, execFile } from 'node:child_process'; import { promisify } from 'node:util';
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
-import { HERE, OUT, APP, PHP, sleep, q, q1, section, check, saveResults, launch, results, signUpUI } from './lib.mjs';
+import { HERE, OUT, APP, PHP, sleep, q, q1, section, check, saveResults, launch, results, signUpUI, smsCode, testPhone } from './lib.mjs';
 import { startSink, makeCert } from './smtp-sink.mjs';
 
 const run = promisify(execFile);
@@ -152,6 +152,67 @@ try {
   check('F26', 'The old password no longer works', (await signIn(PW)).startsWith('/login'));
   check('F27', 'The new password works', (await signIn(NEW)) === '/dashboard');
   await p.nav("document.getElementById('logout-form').requestSubmit()"); await sleep(400);
+
+  // The same journey by SMS, with the mobile number on the account (texts go to storage/sms.log).
+  const PHONE = q1(`select phone from users where id=${uid}`);
+  const LOCAL = '0' + PHONE.slice(4);   // +260971234567 -> 0971234567, as a trader types it
+  const smsCount = (num) => { const f = path.join(APP, 'storage/sms.log'); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('To: ' + num + '\n').length - 1 : 0; };
+  const askText = (num) => p.nav(`(() => { const f = document.querySelector('.auth-card form'); f.querySelector('input[name=method][value=phone]').click(); f.querySelector('#phone').value = '${num}'; f.submit(); })()`, 900);
+  q(`delete from password_resets where user_id=${uid}`);
+  await p.send('Network.clearBrowserCookies');
+  await p.go(B + '/forgot-password');
+  const shown = () => p.eval("[...document.querySelectorAll('[data-for]')].filter(b => !b.hidden).map(b => b.dataset.for).join(',')");
+  const first = await shown();
+  await p.eval("document.querySelector('input[name=method][value=phone]').click()");
+  check('S1', 'Forgot password offers email or SMS, and shows only the box for the chosen way', await p.eval("document.querySelectorAll('input[name=method]:not([disabled])').length") === 2 && first === 'email' && (await shown()) === 'phone', `${first} then ${await shown()}`);
+  await askText('12345');
+  check('S2', 'A number that is not a mobile number is pointed out', /Enter a mobile number/.test(await p.text()) && (await p.path()) === '/forgot-password');
+  let other = testPhone(); while (other === PHONE) other = testPhone();
+  await askText('0' + other.slice(4));
+  const unknownText = await p.flash();
+  check('S3', 'A number with no account gets the same kind of answer, and no text is sent', (await p.path()) === '/reset-password' && /If an account uses that number, we have texted it/.test(unknownText) && smsCount(other) === 0 && +q1(`select count(*) from password_resets where user_id=${uid}`) === 0, unknownText);
+  await p.send('Network.clearBrowserCookies');
+  const sms0 = smsCount(PHONE);
+  await p.go(B + '/forgot-password'); await askText(LOCAL);
+  const knownText = await p.flash();
+  const textCode = smsCode(PHONE);
+  check('S4', 'For the number on an account a code is texted (typed as 097..., matched to +260...)', smsCount(PHONE) === sms0 + 1 && /^\d{4}$/.test(textCode) && +q1(`select count(*) from password_resets where user_id=${uid} and used_at is null`) === 1, textCode);
+  check('S5', 'The page shows the same message as for an unknown number (no hint who has an account)', knownText === unknownText);
+  const pageText = await p.text();
+  check('S6', 'The page shows where the text went without the full number', pageText.includes(PHONE.slice(0, 4) + ' ' + PHONE.slice(4, 6) + '•') && !pageText.includes(PHONE) && !pageText.includes(LOCAL));
+  const smsLog = fs.readFileSync(path.join(APP, 'storage/sms.log'), 'utf8').split(/^=== .* ===$/m).filter((m) => m.includes('To: ' + PHONE + '\n')).pop();
+  check('S7', 'The text says it is a password reset code, how long it works, and not to share it', /password reset code is \d{4}/.test(smsLog) && /10 minutes/.test(smsLog) && /Do not share/.test(smsLog));
+  await enter(textCode);
+  check('S8', 'The texted code opens "Choose a new password"', (await p.path()) === '/reset-password/new');
+  const NEW2 = PW + '-sms';
+  await setPw(NEW2, NEW2);
+  check('S9', 'The new password set after a texted code works', (await p.path()) === '/login' && (await signIn(NEW2)) === '/dashboard');
+
+  // Profile: numbers are saved as +260..., and one number belongs to one account.
+  const twin = testPhone();
+  q(`insert into users (name, email, phone, password_hash) values ('Reset Twin', 'qa-reset-twin@example.test', '${twin}', 'x')`);
+  const saveProfilePhone = (num) => p.nav(`(() => { const f = document.getElementById('name').form; f.querySelector('#phone').value = '${num}'; f.submit(); })()`, 800);
+  await p.go(B + '/profile'); await saveProfilePhone('0' + twin.slice(4));
+  check('S10', 'Profile refuses a mobile number another account already uses', /Another account already uses this mobile number/.test(await p.text()) && q1(`select phone from users where id=${uid}`) === PHONE);
+  await p.go(B + '/profile'); await saveProfilePhone(LOCAL.slice(0, 4) + ' ' + LOCAL.slice(4, 7) + ' ' + LOCAL.slice(7));
+  check('S11', 'Profile saves a number typed with spaces in the +260 form', /updated/.test(await p.flash()) && q1(`select phone from users where id=${uid}`) === PHONE);
+  await p.go(B + '/profile'); await saveProfilePhone('123');
+  check('S12', 'Profile refuses something that is not a mobile number', /Enter a mobile number/.test(await p.text()) && q1(`select phone from users where id=${uid}`) === PHONE);
+  await p.nav("document.getElementById('logout-form').requestSubmit()"); await sleep(400);
+
+  // Sign-up: a number already on an account is refused.
+  await p.send('Network.clearBrowserCookies');
+  await signUpUI(p, 'Reset Copy', 'qa-reset-copy@example.test', PW, { base: B, phone: twin });
+  check('S13', 'Sign-up refuses a mobile number another account already uses', (await p.path()) === '/register/contact' && /An account with this phone number already exists/.test(await p.text()) && +q1(`select count(*) from users where email='qa-reset-copy@example.test'`) === 0);
+
+  // A number saved on two accounts (from before this rule): no code is texted.
+  q(`update users set phone='${LOCAL}' where email='qa-reset-twin@example.test'`);
+  q(`delete from password_resets where user_id=${uid}`);
+  await p.send('Network.clearBrowserCookies');
+  const sms1 = smsCount(PHONE);
+  await p.go(B + '/forgot-password'); await askText(LOCAL);
+  check('S14', 'A number shared by two accounts gets no code (same message shown)', smsCount(PHONE) === sms1 && /If an account uses that number/.test(await p.flash()));
+  q(`delete from users where email='qa-reset-twin@example.test'`);
 
   // Limits: at most 3 codes an hour per account.
   q(`delete from password_resets where user_id=${uid}`);
