@@ -16,10 +16,11 @@
 
     <h2>What BizFlow keeps</h2>
     <ul>
-      <li><strong>Your account:</strong> your name, email and password. Your mobile number and business name are optional.</li>
+      <li><strong>Your account:</strong> your name, email, mobile number and password, and whether your email or number was confirmed with a code when you signed up. Your business name is optional.</li>
       <li><strong>The transactions you enter:</strong> date, amount, provider (Airtel or MTN), whether it is business or personal, and any reference or note you choose to add.</li>
+      <li><strong>Imported transactions:</strong> when you import a statement or screenshot, each saved row keeps its description, for example "Money received from" or "Sent to" followed by the other person's <strong>name and phone number</strong>, and the transaction ID. These details belong to your customers and suppliers, so keep your account to yourself, and edit or delete a row if you do not want it kept.</li>
       <li><strong>Statement checks:</strong> when you import a PDF statement, its period, opening and closing balance, and whether BizFlow's figures matched it.</li>
-      <li><strong>Failed sign-in attempts:</strong> the email used and the time, kept for one day only, to stop people guessing passwords.</li>
+      <li><strong>Failed sign-in attempts and sign-up codes sent:</strong> the email or number used and the time, kept for one day only, to stop people guessing passwords or sending too many codes.</li>
     </ul>
     <p>That is all. We keep only what is needed to give you your records and reports.</p>
 
@@ -27,9 +28,16 @@
     <ul>
       <li>We do not connect to your Airtel or MTN account, and we do not read your SMS messages.</li>
       <li>When you upload a PDF statement or screenshots, they are read <strong>on your own phone or computer</strong>. The files themselves are never uploaded or kept; only the transactions you choose to save go to your account.</li>
-      <li>We do not sell or share your information with anyone, and we do not show adverts.</li>
+      <li>We do not sell your information, and we do not show adverts. The only outside services BizFlow uses are the two below, and only to send you a code.</li>
       <li>We do not track you on other websites. BizFlow uses one cookie only, to keep you signed in.</li>
       <li>BizFlow does not connect to your WhatsApp or Facebook and does not track your posts or your customers.</li>
+    </ul>
+
+    <h2>Sign-up and password-reset codes</h2>
+    <ul>
+      <li><strong>By email:</strong> the code is sent from BizFlow's Gmail account (bizflow07@gmail.com), so Google handles your email address and the message.</li>
+      <li><strong>By text message</strong> (sign-up only): the code is sent through Bluepeak SMS, a Zambian text-message service, so Bluepeak receives your mobile number and the message.</li>
+      <li>These messages contain only the code and a short note. They never include your transactions, balance or password.</li>
     </ul>
 
     <h2>Who can see your records</h2>

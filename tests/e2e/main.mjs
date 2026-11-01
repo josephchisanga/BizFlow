@@ -571,7 +571,11 @@ try {
   const a = sums(null, null);
   check('R4', 'Summary (all time) matches the records', kw((await p.eval("[...document.querySelectorAll('.summary-card .balance-card__row dd')].map(d => d.textContent)"))[0]) === a[0]);
   await p.eval("const s = document.getElementById('period-select'); s.value = 'last-month'; s.dispatchEvent(new Event('change', { bubbles: true }))"); await sleep(1800);
-  check('R5', 'Changing the Period list reloads with that period', /period=last-month/.test(await p.path()) && /2,000\.00/.test(await p.text()));
+  // Last month also holds rows from the made-up statements (fixed October 2026 dates), so
+  // compare with the records rather than only the K2,000 sale typed earlier.
+  const lm = sums(ymd(lastMonth).slice(0, 7) + '-01', ymd(new Date(today.getFullYear(), today.getMonth(), 0)));
+  const lmCard = await p.eval("[...document.querySelectorAll('.summary-card .balance-card__row dd')].map(d => d.textContent.trim())");
+  check('R5', 'Changing the Period list reloads with that period', /period=last-month/.test(await p.path()) && lm[0] >= 2000 && kw(lmCard[0]) === lm[0] && kw(lmCard[1]) === lm[1], lmCard.join(' / ') + ' vs ' + lm.join(' / '));
   await p.go(B + '/reports');
   await p.eval("const s = document.getElementById('period-select'); s.value = 'custom'; s.dispatchEvent(new Event('change', { bubbles: true }))"); await sleep(500);
   check('R6', '"Custom dates…" opens one calendar with From and To', await p.eval("!!document.querySelector('.calendar-pop:not([hidden])') && /From/.test(document.querySelector('.calendar-pop').innerText) && /To/.test(document.querySelector('.calendar-pop').innerText)"));
@@ -594,7 +598,8 @@ try {
   check('R12', 'Profit & loss shows the month\'s profit in plain words', new RegExp(`business made a (profit|loss) of K ${(Math.abs(m[0] - m[1] - m[2])).toLocaleString('en-US', { minimumFractionDigits: 2 })}`).test(plTxt), plTxt.match(/business made a[^\n]*/)?.[0]);
   check('R13', 'Profit & loss shows the last 6 months', (await p.eval("document.querySelectorAll('.pl ~ * tbody tr, #profit-loss table:last-of-type tbody tr').length")) === 6 || (await p.eval("[...document.querySelectorAll('#profit-loss table')].pop().querySelectorAll('tbody tr').length")) === 6);
   await p.nav("document.querySelector('a[aria-label=\"Previous month\"]').click()", 800);
-  check('R14', 'Month arrows move to the previous month', (await p.path()).includes('month=' + ymd(lastMonth).slice(0, 7)) && /profit of K 2,000\.00/.test(await p.text()));
+  const lmPl = (await p.text()).replace(/\s+/g, ' ');
+  check('R14', 'Month arrows move to the previous month', (await p.path()).includes('month=' + ymd(lastMonth).slice(0, 7)) && new RegExp(`business made a (profit|loss) of K ${(Math.abs(lm[0] - lm[1] - lm[2])).toLocaleString('en-US', { minimumFractionDigits: 2 })}`).test(lmPl), lmPl.match(/business made a[^\n]{0,40}/)?.[0]);
   await p.go(B + '/statement?period=this-year');
   check('R15', 'Old /statement address opens the Statement tab', (await p.path()) === '/reports/statement?period=this-year');
 
