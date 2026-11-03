@@ -12,6 +12,9 @@ use App\Sms;
  */
 final class User
 {
+    /** The Terms and Conditions version a new account agrees to (the "Last updated" date on /terms). */
+    public const TERMS_VERSION = '2026-11-03';
+
     /** Find a user by email (case-insensitive), or null. */
     public static function findByEmail(string $email): ?array
     {
@@ -89,12 +92,12 @@ final class User
      * and $verified ("email" or "phone") is the contact the sign-up code went to.
      * @return int the new user's id
      */
-    public static function createVerified(string $name, string $email, string $phone, string $passwordHash, string $verified): int
+    public static function createVerified(string $name, string $email, string $phone, string $passwordHash, string $verified, int $termsAt): int
     {
         return Database::insert(
-            'INSERT INTO users (name, email, phone, password_hash, email_verified_at, phone_verified_at)
-             VALUES (?, ?, ?, ?, ' . ($verified === 'email' ? 'NOW()' : 'NULL') . ', ' . ($verified === 'phone' ? 'NOW()' : 'NULL') . ')',
-            [trim($name), strtolower(trim($email)), $phone, $passwordHash]
+            'INSERT INTO users (name, email, phone, password_hash, email_verified_at, phone_verified_at, terms_version, terms_accepted_at)
+             VALUES (?, ?, ?, ?, ' . ($verified === 'email' ? 'NOW()' : 'NULL') . ', ' . ($verified === 'phone' ? 'NOW()' : 'NULL') . ', ?, FROM_UNIXTIME(?))',
+            [trim($name), strtolower(trim($email)), $phone, $passwordHash, self::TERMS_VERSION, $termsAt]
         );
     }
 

@@ -30,6 +30,8 @@ CREATE TABLE IF NOT EXISTS `users` (
   `post_done_on`  DATE         DEFAULT NULL,  -- last day the trader ticked "Done for today"
   `email_verified_at` DATETIME DEFAULT NULL,  -- when a sign-up code sent to the email was entered
   `phone_verified_at` DATETIME DEFAULT NULL,  -- when a sign-up code sent by SMS was entered
+  `terms_version`     VARCHAR(20) DEFAULT NULL, -- which Terms and Conditions were agreed to at sign-up
+  `terms_accepted_at` DATETIME DEFAULT NULL,  -- when the Terms box was ticked
   `created_at`    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at`    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),

@@ -120,7 +120,7 @@ export const testPhone = () => '+26097' + String(Math.floor(Math.random() * 1e7)
 /** Sign up through the three pages: name and password, then email and phone (code by SMS), then the code. */
 export async function signUpUI(p, name, email, pw, { base = B, phone = testPhone() } = {}) {
   await p.go(base + '/register');
-  await p.nav(`(() => { const f = document.querySelector('.auth-card form'); f.querySelector('#name').value = ${JSON.stringify(name)}; f.querySelector('#password').value = ${JSON.stringify(pw)}; f.querySelector('#password_confirm').value = ${JSON.stringify(pw)}; f.submit(); })()`);
+  await p.nav(`(() => { const f = document.querySelector('.auth-card form'); f.querySelector('#name').value = ${JSON.stringify(name)}; f.querySelector('#password').value = ${JSON.stringify(pw)}; f.querySelector('#password_confirm').value = ${JSON.stringify(pw)}; f.querySelector('#terms').checked = true; f.submit(); })()`);
   await p.nav(`(() => { const f = document.querySelector('.auth-card form'); f.querySelector('#email').value = ${JSON.stringify(email)}; f.querySelector('#phone').value = ${JSON.stringify(phone)}; f.querySelector('input[value=phone]').checked = true; f.submit(); })()`);
   if (!(await p.path()).startsWith('/register/verify')) return;
   await p.nav(`(() => { const f = document.querySelector('form[action$="/register/verify"]'); f.querySelector('#code').value = '${smsCode(phone)}'; f.submit(); })()`);

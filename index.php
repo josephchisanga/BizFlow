@@ -27,6 +27,7 @@ $router = new Router();
 $home = new HomeController();
 $router->get('/', [$home, 'landing']);
 $router->get('/privacy', [$home, 'privacy']);
+$router->get('/terms', [$home, 'terms']);
 
 // ----- Health check (JSON) -----
 $router->get('/api/health', [new HealthController(), 'index']);

@@ -42,6 +42,7 @@ final class AuthController
             'title'  => 'Create account, BizFlow',
             'errors' => [],
             'fullName' => (string) ($this->signup()['name'] ?? ''),
+            'terms'  => !empty($this->signup()['terms_at']),
         ]);
     }
 
@@ -59,6 +60,11 @@ final class AuthController
         if (!isset($v->errors()['password_confirm']) && (string) ($_POST['password_confirm'] ?? '') !== (string) ($_POST['password'] ?? '')) {
             $v->addError('password_confirm', 'The two passwords do not match. Please type the same password in both boxes.');
         }
+        // No account without agreeing to the Terms and Conditions.
+        $agreed = (string) ($_POST['terms'] ?? '') === '1';
+        if (!$agreed) {
+            $v->addError('terms', 'Please tick the box to agree to the Terms and Conditions before you continue.');
+        }
 
         if ($v->fails()) {
             set_old($_POST);
@@ -66,6 +72,7 @@ final class AuthController
                 'title'  => 'Create account, BizFlow',
                 'errors' => $v->errors(),
                 'fullName' => old('name'),
+                'terms'  => $agreed,
             ], 422);
             return;
         }
@@ -76,6 +83,7 @@ final class AuthController
             'name'    => trim($v->value('name')),
             'hash'    => password_hash((string) $_POST['password'], PASSWORD_DEFAULT),
             'started' => time(),
+            'terms_at' => time(),
         ]);
         unset($_SESSION['signup']['code_hash']);
         redirect('register/contact');
@@ -173,6 +181,11 @@ final class AuthController
         if (empty($s['code_hash'])) {
             redirect('register/contact');
         }
+        if (empty($s['terms_at'])) {
+            unset($_SESSION['signup']);
+            flash('error', 'Please agree to the Terms and Conditions to create your account.');
+            redirect('register');
+        }
 
         $code = preg_replace('/\s+/', '', (string) ($_POST['code'] ?? ''));
         if (!preg_match('/^\d{4}$/', $code)) {
@@ -200,7 +213,7 @@ final class AuthController
             redirect('register/contact');
         }
 
-        $userId = User::createVerified($s['name'], $s['email'], $s['phone'], $s['hash'], $s['method']);
+        $userId = User::createVerified($s['name'], $s['email'], $s['phone'], $s['hash'], $s['method'], (int) $s['terms_at']);
         unset($_SESSION['signup']);
         $user = User::findById($userId);
         Auth::login($user);

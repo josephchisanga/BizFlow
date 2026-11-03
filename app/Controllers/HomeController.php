@@ -21,4 +21,12 @@ final class HomeController
             'title' => 'Your data and privacy, BizFlow',
         ]);
     }
+
+    /** GET /terms, the Terms and Conditions agreed to at sign-up. */
+    public function terms(): void
+    {
+        view('terms', [
+            'title' => 'Terms and Conditions, BizFlow',
+        ]);
+    }
 }

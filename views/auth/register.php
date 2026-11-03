@@ -1,4 +1,4 @@
-<?php /** @var array $errors @var string $fullName
+<?php /** @var array $errors @var string $fullName @var bool $terms
  *  Sign up, step 1 of 3: name and password. */ ?>
 <section class="section auth">
   <div class="container auth__container">
@@ -53,7 +53,21 @@
           <a href="<?= e(url('privacy')) ?>">How we handle your data</a>
         </p>
 
-        <button class="btn btn--primary btn--lg btn--block" type="submit">Next</button>
+        <div class="field terms-check <?= isset($errors['terms']) ? 'terms-check--error' : '' ?>">
+          <label class="terms-check__label" for="terms">
+            <input class="terms-check__box" type="checkbox" id="terms" name="terms" value="1"
+                   <?= $terms ? 'checked' : '' ?> required
+                   <?= isset($errors['terms']) ? 'aria-describedby="terms-error"' : '' ?> />
+            <span>
+              I have read and agree to the
+              <a href="<?= e(url('terms')) ?>" target="_blank" rel="noopener">Terms and Conditions</a>
+              and the <a href="<?= e(url('privacy')) ?>" target="_blank" rel="noopener">Privacy Notice</a>.
+            </span>
+          </label>
+          <?php if (isset($errors['terms'])): ?><p class="field__error" id="terms-error"><?= e($errors['terms']) ?></p><?php endif; ?>
+        </div>
+
+        <button class="btn btn--primary btn--lg btn--block" type="submit" id="register-next">Next</button>
       </form>
 
       <p class="auth-card__alt">
@@ -74,4 +88,13 @@ document.querySelectorAll('.pw-field__toggle').forEach(function (btn) {
     btn.setAttribute('aria-pressed', show ? 'true' : 'false');
   });
 });
+
+// "Next" stays off until the Terms box is ticked (the server checks it too).
+(function () {
+  var box = document.getElementById('terms');
+  var next = document.getElementById('register-next');
+  var sync = function () { next.disabled = !box.checked; };
+  box.addEventListener('change', sync);
+  sync();
+})();
 </script>

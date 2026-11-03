@@ -624,6 +624,11 @@ code {
 .privacy ul { padding-left: 1.2rem; margin: 0 0 0.8rem; }
 .privacy li { margin: 0.35rem 0; }
 .privacy__small { color: var(--ink-500); font-size: 0.9rem; margin-top: 1.6rem; }
+.terms__updated { margin: 0 0 1rem; }
+.terms__toc { padding: 0.9rem 1.2rem; border: 1px solid var(--border); border-radius: var(--radius); margin: 0 0 1.4rem; }
+.terms__toc-title { margin: 0 0 0.3rem; font-weight: 600; color: var(--ink-900); }
+.terms__toc ol { margin: 0; padding-left: 1.3rem; }
+.terms h2 { scroll-margin-top: 5rem; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 960px) {
@@ -719,6 +724,15 @@ code {
 .auth-card__trust { margin: 0.4rem 0 1rem; padding: 0.7rem 0.9rem; border-radius: var(--radius-sm); background: var(--brand-100); color: var(--ink-700); font-size: 0.88rem; line-height: 1.5; }
 .auth-card__trust a { font-weight: 600; white-space: nowrap; }
 @media (prefers-color-scheme: dark) { .auth-card__trust { background: var(--bg-muted); } }
+/* Sign up: the Terms and Conditions tick box */
+.terms-check { margin: 0 0 1.1rem; }
+.terms-check__label { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 0.9rem; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--ink-900); font-size: 0.95rem; line-height: 1.5; cursor: pointer; }
+.terms-check__label a { font-weight: 600; }
+.terms-check__box { flex: none; width: 1.3rem; height: 1.3rem; margin: 0.1rem 0 0; accent-color: var(--brand-600); cursor: pointer; }
+.terms-check__box:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+.terms-check--error .terms-check__label { border-color: #ef4444; }
+.terms-check .field__error { margin-top: 0.4rem; }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .auth-card__forgot { margin: 1rem 0 0; text-align: center; font-size: 0.95rem; }
 .auth-card__forgot a { font-weight: 600; }
 /* Forgot password: the code box and "send a new code" */

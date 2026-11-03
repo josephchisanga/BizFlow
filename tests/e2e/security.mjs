@@ -39,7 +39,7 @@ const today = new Date().toISOString().slice(0, 10);
 
 async function signUp(c, email, name) {
   const phone = testPhone();
-  await c.post('/register', { _csrf: await c.token('/register'), name, password: PW, password_confirm: PW });
+  await c.post('/register', { _csrf: await c.token('/register'), name, password: PW, password_confirm: PW, terms: '1' });
   await c.post('/register/contact', { _csrf: await c.token('/register/contact'), email, phone, method: 'phone' });
   return c.post('/register/verify', { _csrf: await c.token('/register/verify'), code: smsCode(phone) });
 }
