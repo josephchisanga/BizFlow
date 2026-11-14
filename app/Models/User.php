@@ -94,11 +94,13 @@ final class User
      */
     public static function createVerified(string $name, string $email, string $phone, string $passwordHash, string $verified, int $termsAt): int
     {
-        return Database::insert(
+        $id = Database::insert(
             'INSERT INTO users (name, email, phone, password_hash, email_verified_at, phone_verified_at, terms_version, terms_accepted_at)
              VALUES (?, ?, ?, ?, ' . ($verified === 'email' ? 'NOW()' : 'NULL') . ', ' . ($verified === 'phone' ? 'NOW()' : 'NULL') . ', ?, FROM_UNIXTIME(?))',
             [trim($name), strtolower(trim($email)), $phone, $passwordHash, self::TERMS_VERSION, $termsAt]
         );
+        self::recordActivity($id, 'registration');
+        return $id;
     }
 
     /** Update the editable profile fields (name, phone, business name). */
@@ -117,6 +119,25 @@ final class User
             'UPDATE users SET password_hash = ? WHERE id = ?',
             [password_hash($plainPassword, PASSWORD_DEFAULT), $id]
         );
+    }
+
+    /** Record account-only activity for the administrator's anonymised platform view. */
+    /** Record that an existing account agreed to the current Terms and Conditions. */
+    public static function acceptTerms(int $id): void
+    {
+        Database::run('UPDATE users SET terms_version = ?, terms_accepted_at = NOW() WHERE id = ?', [self::TERMS_VERSION, $id]);
+        self::recordActivity($id, 'terms_accepted');
+    }
+
+    public static function recordActivity(int $id, string $event): void
+    {
+        if (!in_array($event, ['registration', 'login', 'password_reset', 'terms_accepted'], true)) {
+            throw new \InvalidArgumentException('Unsupported account activity event.');
+        }
+        Database::run('INSERT INTO user_activity (user_id, event_type) VALUES (?, ?)', [$id, $event]);
+        if ($event === 'login') {
+            Database::run('UPDATE users SET last_login_at = NOW() WHERE id = ?', [$id]);
+        }
     }
 
     /** Permanently delete an account; its transactions go with it (ON DELETE CASCADE). */

@@ -10,7 +10,7 @@ import { startSink, makeCert } from './smtp-sink.mjs';
 const run = promisify(execFile);
 const EMAIL = 'qa-reset@example.test';
 const PW = 'Reset9-' + crypto.randomBytes(5).toString('hex');
-const cleanup = () => q(`delete from users where email like 'qa-reset%@example.test'; delete from login_attempts;`);
+const cleanup = () => q(`delete from users where email like 'qa-reset%@example.test'; delete from login_attempts where email='${EMAIL}';`);
 cleanup();
 const cert = makeCert();
 const mailEnv = (port, extra = {}) => ({ MAIL_DRIVER: 'smtp', MAIL_HOST: '127.0.0.1', MAIL_PORT: String(port), MAIL_ENCRYPTION: 'tls', MAIL_VERIFY_PEER: 'false',
@@ -59,6 +59,7 @@ try {
   // A test account, made through the normal sign-up page.
   await signUpUI(p, 'Reset Trader', EMAIL, PW, { base: B });
   const uid = +q1(`select id from users where email='${EMAIL}'`);
+  q(`update users set email_verified_at=now() where id=${uid}`);
   await p.go(B + '/forgot-password');
   check('F0', 'A signed-in user is sent to the dashboard instead', (await p.path()) === '/dashboard');
   await p.nav("document.getElementById('logout-form').requestSubmit()"); await sleep(500);

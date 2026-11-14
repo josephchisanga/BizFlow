@@ -384,10 +384,25 @@ final class AuthController
             return;
         }
 
+        if (($user['account_status'] ?? 'active') !== 'active') {
+            set_old(['email' => $v->value('email')]);
+            view('auth/login', [
+                'title'  => 'Sign in, BizFlow',
+                'errors' => ['_general' => 'This account is currently unavailable. Please contact BizFlow support.'],
+            ], 403);
+            return;
+        }
+
         LoginThrottle::clear($v->value('email'));
         clear_old();
         Auth::login($user);
-        redirect('dashboard');
+        User::recordActivity((int) $user['id'], 'login');
+        // Back to the page they asked for. A trader who still has to agree to
+        // the Terms goes there first; the page is kept until they agree.
+        if (($user['terms_version'] ?? null) !== User::TERMS_VERSION) {
+            redirect('terms/accept');
+        }
+        redirect(pull_intended('user', 'dashboard'));
     }
 
     /* ------------------------------ Logout ------------------------------ */

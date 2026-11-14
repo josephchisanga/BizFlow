@@ -143,6 +143,42 @@ final class PasswordResetController
         $this->codeView([]);
     }
 
+    /** GET /reset-password/support, for a code issued by administrator support. */
+    public function showSupportCode(): void
+    {
+        require_guest();
+        view('auth/reset-support', [
+            'title' => 'Use your support code, BizFlow',
+            'errors' => [],
+        ]);
+    }
+
+    /** POST /reset-password/support; start the existing code-verification flow without sending another code. */
+    public function beginSupportCode(): void
+    {
+        require_guest();
+        require_csrf('reset-password/support');
+        $validator = new Validator($_POST);
+        $validator->required('email', 'Email')->email('email')->max('email', 190, 'Email');
+        if ($validator->fails()) {
+            set_old($_POST);
+            view('auth/reset-support', [
+                'title' => 'Use your support code, BizFlow',
+                'errors' => $validator->errors(),
+            ], 422);
+            return;
+        }
+
+        session_regenerate_id(true);
+        $_SESSION['reset_via'] = 'email';
+        $_SESSION['reset_to'] = strtolower(trim($validator->value('email')));
+        $_SESSION['reset_sent_at'] = time();
+        $_SESSION['reset_fake_tries'] = 0;
+        unset($_SESSION['reset_ok']);
+        flash('success', 'If an active support code was issued for that email, enter it here. The code can be used once before it expires.');
+        redirect('reset-password');
+    }
+
     /** POST /reset-password, check the code. */
     public function verifyCode(): void
     {
@@ -236,6 +272,7 @@ final class PasswordResetController
         }
 
         User::updatePassword((int) $user['id'], (string) $_POST['password']);
+        User::recordActivity((int) $user['id'], 'password_reset');
         PasswordReset::invalidateAll((int) $user['id']);
         LoginThrottle::clear($user['email']);
         unset($_SESSION['reset_ok']);
@@ -270,11 +307,16 @@ final class PasswordResetController
     /** The account with this email or mobile number ($via "email" or "phone"), or null. */
     private static function account(string $via, string $to): ?array
     {
-        return match ($via) {
+        $user = match ($via) {
             'email' => User::findByEmail($to),
             'phone' => User::findByPhone($to),
             default => null,
         };
+        if ($user === null) {
+            return null;
+        }
+        $verifiedAt = $via === 'email' ? ($user['email_verified_at'] ?? null) : ($user['phone_verified_at'] ?? null);
+        return $verifiedAt !== null ? $user : null;
     }
 
     private function forgotView(array $errors, string $via, int $status = 200): void

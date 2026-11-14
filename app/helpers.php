@@ -191,13 +191,96 @@ function current_user(): ?array
 function require_auth(): void
 {
     if (!\App\Auth::check()) {
+        remember_intended('user');
         flash('error', 'Please sign in to continue.');
         redirect('login');
     }
     // Touch user() so a stale session (deleted account) is cleared early.
-    if (current_user() === null) {
+    $user = current_user();
+    if ($user === null) {
         redirect('login');
     }
+    // Traders who have not agreed to the current Terms (older accounts, or after
+    // the Terms change) must agree before using BizFlow.
+    if (($user['terms_version'] ?? null) !== \App\Models\User::TERMS_VERSION) {
+        redirect('terms/accept');
+    }
+}
+
+/**
+ * For JSON endpoints (offline sync, amounts): answer 401 when signed out and
+ * 403 when the trader has not agreed to the current Terms, instead of a redirect.
+ */
+function require_auth_json(): void
+{
+    $user = \App\Auth::check() ? current_user() : null;
+    if ($user === null) {
+        json(['error' => 'signed_out'], 401);
+    }
+    if (($user['terms_version'] ?? null) !== \App\Models\User::TERMS_VERSION) {
+        json(['error' => 'terms'], 403);
+    }
+}
+
+/*
+ * Return to the requested page after sign-in. When a signed-out visitor opens
+ * a protected page, its address (inside BizFlow only) is kept in the session;
+ * after a successful sign-in they are sent there instead of the dashboard.
+ * Only GET page visits are kept, and only an in-app path is ever used, so the
+ * sign-in can never send anyone to another website.
+ */
+function remember_intended(string $area): void
+{
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' || wants_json()) {
+        return;
+    }
+    $uri = (string) ($_SERVER['REQUEST_URI'] ?? '');
+    $path = (string) parse_url($uri, PHP_URL_PATH);
+    if (BASE_PATH !== '' && str_starts_with($path, BASE_PATH)) {
+        $path = substr($path, strlen(BASE_PATH));
+    }
+    $query = (string) parse_url($uri, PHP_URL_QUERY);
+    $target = ltrim($path, '/') . ($query !== '' ? '?' . $query : '');
+    if (safe_intended($target) !== null) {
+        $_SESSION['intended'][$area] = $target;
+    }
+}
+
+/** A remembered in-app address, or null if it is not a safe BizFlow path. */
+function safe_intended(?string $target): ?string
+{
+    if ($target === null || $target === '' || strlen($target) > 500) {
+        return null;
+    }
+    // Relative in-app path only: no scheme, no "//host", no backslashes or control characters.
+    if (!preg_match('#^[A-Za-z0-9][A-Za-z0-9/_\-.~%?=&+,]*$#', $target)
+        || str_contains($target, '//') || str_contains($target, '..')) {
+        return null;
+    }
+    return $target;
+}
+
+/** Take (and forget) the remembered address for an area, or use the fallback. */
+function pull_intended(string $area, string $fallback): string
+{
+    $target = safe_intended($_SESSION['intended'][$area] ?? null);
+    unset($_SESSION['intended'][$area]);
+    // Admin sign-in returns only to admin pages; trader sign-in never to them.
+    $isAdminPath = $target !== null && preg_match('#^admin(/|\?|$)#', $target) === 1;
+    if ($target === null || ($area === 'admin') !== $isAdminPath) {
+        return $fallback;
+    }
+    return $target;
+}
+
+/** Signed in, but without the Terms check: only for the agree-to-Terms page itself. */
+function require_auth_without_terms(): array
+{
+    if (!\App\Auth::check() || current_user() === null) {
+        flash('error', 'Please sign in to continue.');
+        redirect('login');
+    }
+    return current_user();
 }
 
 /** Redirect already-authenticated users away from guest-only pages. */

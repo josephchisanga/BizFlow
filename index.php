@@ -20,6 +20,10 @@ use App\Controllers\ReportController;
 use App\Controllers\StatementController;
 use App\Controllers\MarketingController;
 use App\Controllers\ProfileController;
+use App\Controllers\AdminController;
+use App\Controllers\AccountRecoveryController;
+use App\Controllers\SecurityNoticeController;
+use App\Controllers\TermsController;
 
 $router = new Router();
 
@@ -28,6 +32,8 @@ $home = new HomeController();
 $router->get('/', [$home, 'landing']);
 $router->get('/privacy', [$home, 'privacy']);
 $router->get('/terms', [$home, 'terms']);
+$router->get('/terms/accept', [new TermsController(), 'show']);
+$router->post('/terms/accept', [new TermsController(), 'accept']);
 
 // ----- Health check (JSON) -----
 $router->get('/api/health', [new HealthController(), 'index']);
@@ -44,6 +50,41 @@ $router->post('/register/resend', [$auth, 'resendSignupCode']);
 $router->get('/login', [$auth, 'showLogin']);
 $router->post('/login', [$auth, 'login']);
 $router->post('/logout', [$auth, 'logout']);
+$recovery = new AccountRecoveryController();
+$router->get('/account-recovery', [$recovery, 'show']);
+$router->post('/account-recovery', [$recovery, 'request']);
+
+// ----- Administrator area (separate identity and restricted DB access) -----
+$admin = new AdminController();
+$router->get('/admin/login', [$admin, 'showLogin']);
+$router->post('/admin/login', [$admin, 'login']);
+$router->post('/admin/logout', [$admin, 'logout']);
+$router->get('/admin', [$admin, 'dashboard']);
+$router->get('/admin/settings', [$admin, 'settings']);
+$router->post('/admin/settings/profile', [$admin, 'updateSettingsProfile']);
+$router->post('/admin/settings/password', [$admin, 'changeSettingsPassword']);
+$router->post('/admin/settings/co-admins', [$admin, 'createCoAdmin']);
+$router->post('/admin/settings/co-admins/{id}/deactivate', [$admin, 'deactivateCoAdmin']);
+$router->post('/admin/settings/co-admins/{id}/reactivate', [$admin, 'reactivateCoAdmin']);
+$router->get('/admin/users', [$admin, 'users']);
+$router->post('/admin/users/{id}/status', [$admin, 'setStatus']);
+$router->post('/admin/users/{id}/reset-password', [$admin, 'resetPassword']);
+$router->get('/admin/recovery', [$admin, 'recovery']);
+$router->post('/admin/recovery/{id}/resolve', [$admin, 'resolveRecovery']);
+$router->get('/admin/audit', [$admin, 'audit']);
+$router->get('/admin/incidents', [$admin, 'incidents']);
+$router->post('/admin/incidents', [$admin, 'recordIncident']);
+$router->get('/admin/incidents/{id}', [$admin, 'showIncident']);
+$router->post('/admin/incidents/{id}/update', [$admin, 'updateIncident']);
+$router->post('/admin/incidents/{id}/traders', [$admin, 'addIncidentTraders']);
+$router->post('/admin/incidents/{id}/commissioner', [$admin, 'recordCommissioner']);
+$router->post('/admin/incidents/{id}/notify', [$admin, 'notifyIncidentTraders']);
+$router->get('/api/admin/dashboard', [$admin, 'dashboardApi']);
+$router->get('/api/admin/users', [$admin, 'usersApi']);
+$router->post('/api/admin/users/{id}/status', [$admin, 'setStatusApi']);
+$router->post('/api/admin/users/{id}/reset-password', [$admin, 'resetPasswordApi']);
+$router->get('/api/admin/recovery', [$admin, 'recoveryApi']);
+$router->post('/api/admin/recovery/{id}/resolve', [$admin, 'resolveRecoveryApi']);
 
 // ----- Forgot password: a 4-digit code by email -----
 $reset = new PasswordResetController();
@@ -51,6 +92,8 @@ $router->get('/forgot-password', [$reset, 'showForgot']);
 $router->post('/forgot-password', [$reset, 'sendCode']);
 $router->get('/reset-password', [$reset, 'showCode']);
 $router->post('/reset-password', [$reset, 'verifyCode']);
+$router->get('/reset-password/support', [$reset, 'showSupportCode']);
+$router->post('/reset-password/support', [$reset, 'beginSupportCode']);
 $router->get('/reset-password/new', [$reset, 'showNew']);
 $router->post('/reset-password/new', [$reset, 'saveNew']);
 
@@ -103,6 +146,9 @@ $router->get('/profile/password', [$profile, 'passwordForm']);
 $router->post('/profile/password', [$profile, 'changePassword']);
 $router->get('/profile/delete', [$profile, 'deleteForm']);
 $router->post('/profile/delete', [$profile, 'destroy']);
+
+// ----- Security notices (trader marks a breach notice as read) -----
+$router->post('/security-notices/{id}/read', [new SecurityNoticeController(), 'markRead']);
 
 // ----- 404 -----
 $router->setNotFound(function (): void {

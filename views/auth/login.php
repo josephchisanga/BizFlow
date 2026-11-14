@@ -43,6 +43,9 @@
       <p class="auth-card__forgot">
         <a href="<?= e(url('forgot-password')) ?>">Forgot your password?</a>
       </p>
+      <p class="auth-card__forgot">
+        <a href="<?= e(url('account-recovery')) ?>">Need help accessing your account?</a>
+      </p>
 
       <p class="auth-card__alt">
         New to BizFlow? <a href="<?= e(url('register')) ?>">Create an account</a>

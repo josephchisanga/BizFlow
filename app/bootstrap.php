@@ -50,11 +50,12 @@ require BASE_DIR . '/app/helpers.php';
 // ---- Odd input ----
 // Addresses and forms carry plain text values. A list sent instead (e.g.
 // ?from[]=x) becomes an empty value, so it can never crash a page. Only the
-// import rows, the imported statement's balances and the posting days are
+// import rows, the imported statement's balances, the posting days and the
+// kinds of data ticked on an admin security incident are
 // real lists.
 $_GET = array_map(static fn ($v) => is_array($v) ? '' : $v, $_GET);
 foreach ($_POST as $k => $v) {
-    if (is_array($v) && !in_array($k, ['rows', 'statement', 'days'], true)) {
+    if (is_array($v) && !in_array($k, ['rows', 'statement', 'days', 'data'], true)) {
         $_POST[$k] = '';
     }
 }
@@ -107,7 +108,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 }
 // Signed in but not used for 2 hours: sign out. (Entries waiting in the
 // offline queue stay on the phone; it asks the trader to sign in to send them.)
-if (isset($_SESSION['user_id'])) {
+if (isset($_SESSION['user_id']) || isset($_SESSION['admin_id'])) {
     if (time() - (int) ($_SESSION['last_seen'] ?? time()) > IDLE_SIGN_OUT_SECONDS) {
         $_SESSION = [];
         session_regenerate_id(true);

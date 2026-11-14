@@ -54,9 +54,7 @@ final class DashboardController
      */
     public function unlock(): void
     {
-        if (!Auth::check() || current_user() === null) {
-            json(['error' => 'signed_out'], 401);
-        }
+        require_auth_json();
         if (!csrf_verify($_POST['_csrf'] ?? null)) {
             json(['error' => 'csrf'], 403);
         }
@@ -80,9 +78,7 @@ final class DashboardController
     /** GET /dashboard/amounts, the money figures, only after the password was entered in this sign-in. */
     public function amounts(): void
     {
-        if (!Auth::check() || current_user() === null) {
-            json(['error' => 'signed_out'], 401);
-        }
+        require_auth_json();
         if (empty($_SESSION['amounts_unlocked'])) {
             json(['error' => 'locked'], 403);
         }

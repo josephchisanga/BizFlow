@@ -105,6 +105,43 @@ final class Database
         }
     }
 
+    /** A connection restricted to admin-safe views and stored procedures. */
+    public static function adminPdo(): PDO
+    {
+        static $pdo = null;
+        if ($pdo instanceof PDO) {
+            return $pdo;
+        }
+
+        $cfg = $GLOBALS['config']['admin_db'] ?? [];
+        $testAdminConnection = getenv('BIZFLOW_TEST') === '1'
+            && in_array(PHP_SAPI, ['cli', 'cli-server'], true);
+        if (($cfg['user'] ?? '') === '' || (($cfg['pass'] ?? '') === '' && !$testAdminConnection)) {
+            throw new \RuntimeException('Admin database credentials are not configured.');
+        }
+        $dsn = sprintf(
+            'mysql:host=%s;port=%s;dbname=%s;charset=%s',
+            $cfg['host'],
+            $cfg['port'],
+            $cfg['name'],
+            $cfg['charset']
+        );
+        try {
+            $pdo = new PDO($dsn, $cfg['user'], $cfg['pass'], [
+                PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                PDO::ATTR_EMULATE_PREPARES   => false,
+            ]);
+        } catch (PDOException $e) {
+            throw new \RuntimeException(
+                'Admin database connection failed: ' . $e->getMessage(),
+                (int) $e->getCode(),
+                $e
+            );
+        }
+        return $pdo;
+    }
+
     /** @return array{host:string,port:string,name:string,user:string,pass:string,charset:string} */
     private static function config(): array
     {

@@ -50,6 +50,16 @@ $config = [
         'pass'    => env('DB_PASS', ''),
         'charset' => 'utf8mb4',
     ],
+    // The admin panel uses a separate database identity with access only to
+    // account-management views and approved stored procedures.
+    'admin_db' => [
+        'host'    => env('DB_ADMIN_HOST', env('DB_HOST', '127.0.0.1')),
+        'port'    => env('DB_ADMIN_PORT', env('DB_PORT', '3306')),
+        'name'    => env('DB_ADMIN_NAME', env('DB_NAME', 'bizflow')),
+        'user'    => env('DB_ADMIN_USER', ''),
+        'pass'    => env('DB_ADMIN_PASS', ''),
+        'charset' => 'utf8mb4',
+    ],
 
     // ----- Sessions / security -----
     'security' => [
@@ -123,9 +133,22 @@ $__local = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
 $__testRun = getenv('BIZFLOW_TEST') === '1' && in_array(PHP_SAPI, ['cli', 'cli-server'], true);
 if ($__testRun || ($__local && str_starts_with($__script, '/bizflow-test/'))) {
     $config['db']['name'] = 'bizflow_test';
+    $config['admin_db']['name'] = 'bizflow_test';
     $config['mail'] = $__defaults['mail'];
     $config['sms'] = $__defaults['sms'];
 }
-unset($__script, $__local, $__testRun, $__defaults);
+if ($__testRun) {
+    $config['admin_db']['host'] = $config['db']['host'];
+    $config['admin_db']['port'] = $config['db']['port'];
+    $testAdminUser = getenv('DB_ADMIN_USER');
+    $testAdminPass = getenv('DB_ADMIN_PASS');
+    if ($testAdminUser !== false) {
+        $config['admin_db']['user'] = $testAdminUser;
+        $config['admin_db']['pass'] = $testAdminPass !== false
+            ? $testAdminPass
+            : $config['db']['pass'];
+    }
+}
+unset($__script, $__local, $__testRun, $__defaults, $testAdminUser, $testAdminPass);
 
 return $config;

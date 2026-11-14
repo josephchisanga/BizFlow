@@ -358,9 +358,7 @@ final class TransactionController
      */
     public function csrfToken(): void
     {
-        if (!Auth::check() || current_user() === null) {
-            json(['error' => 'signed_out'], 401);
-        }
+        require_auth_json();
         header('Cache-Control: no-store');
         json(['token' => csrf_token(), 'user_id' => (int) Auth::id()]);
     }
@@ -373,9 +371,7 @@ final class TransactionController
      */
     public function sync(): void
     {
-        if (!Auth::check() || current_user() === null) {
-            json(['error' => 'signed_out'], 401);
-        }
+        require_auth_json();
         if (!csrf_verify($_POST['_csrf'] ?? null)) {
             json(['error' => 'csrf'], 403);
         }

@@ -61,8 +61,9 @@ PDF downloads), is already inside the folder.
 
 ### Health check
 
-<http://localhost/bizflow/api/health> returns JSON with app + database status, handy
-for confirming the database connection on a new server.
+<http://localhost/bizflow/api/health> returns JSON saying whether the app and database are working, handy
+for confirming the database connection on a new server. It shows no software
+versions or error details; a database error goes to the server error log.
 
 ---
 
@@ -83,6 +84,99 @@ which is useful on the school server without editing code.
 | `DB_PASS`  | _(empty)_      | MySQL password                  |
 | `APP_ENV`  | `development`  | `development` or `production`   |
 | `APP_DEBUG`| `true`         | Show detailed errors (set `false` in production) |
+
+### Administrator panel
+
+The separate administrator area is at `/admin/login`. Administrator accounts
+are stored in `admin_users`, never in the trader `users` table. They can be
+created from the command line or by an authenticated administrator in
+`/admin/settings`. Every administrator sign-in requires a password and a
+time-based code from an authenticator app.
+
+The admin panel uses a **separate database login**. After applying the schema,
+customise and run `database/admin-privileges.example.sql` as a MySQL/MariaDB
+administrator (use the actual database name and a long random password). Set
+`DB_ADMIN_USER` and `DB_ADMIN_PASS` to that restricted login. It can read only
+the admin-safe account/statistics views and execute the controlled admin
+procedures; it has no grants on transactions, imported statements, reports, or
+business data. The application refuses admin access if this separate login is
+not configured. Do not reuse the main `DB_USER` credentials.
+After that first setup, `php bin/setup.php` grants this login exactly the
+views and procedures listed in `database/admin-grants.php` every time it runs,
+so new admin features never need hand-written grants.
+
+Apply database changes using `php bin/setup.php`, then create an administrator
+from a CLI-only shell with `ADMIN_EMAIL`, `ADMIN_PASSWORD` (at least 14
+characters), and optionally `ADMIN_NAME` set in that process environment:
+
+```powershell
+$env:ADMIN_EMAIL = Read-Host "Administrator email"
+$secure = Read-Host "Unique administrator password" -AsSecureString
+$ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+try {
+    $env:ADMIN_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+    & C:\xampp\php\php.exe bin\admin-create.php
+} finally {
+    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
+    Remove-Item Env:ADMIN_EMAIL, Env:ADMIN_PASSWORD -ErrorAction SilentlyContinue
+}
+```
+
+The command prints the authenticator provisioning URI once; scan it into a
+trusted authenticator and keep it private. Failed admin sign-ins, MFA failures,
+profile/password changes, co-admin creation, account status changes, reset-code
+actions and recovery resolutions are kept in an append-only audit log. In
+`/admin/settings`, an administrator can update their own name/email and change
+their password after re-entering their password and authenticator code.
+
+**Roles.** The first administrator (made with `bin/admin-create.php`) is the
+**owner**; `bin/setup.php` makes the earliest active administrator the owner
+if a database has none. Only the owner can add, deactivate and reactivate
+**co-admins**, and the database procedures refuse those actions from anyone
+else. A co-admin can suspend and reactivate trader accounts, send reset codes,
+answer recovery requests, read the audit log and change their own sign-in
+details. A new co-admin gets a one-time password and their own authenticator
+setup link, shown once; they should change the password after signing in. No
+administrator can deactivate their own account.
+
+**Dashboard.** A needs-attention list (recovery requests, failed admin
+sign-ins, missing email/SMS, old or missing backups, traders with no verified
+contact, suspended accounts), trader account counts, and use in the last 30
+days as **counts only** (traders who signed in, traders recording, records
+added, statement checks and mismatches) from the `admin_platform_overview`
+view: no amounts, descriptions or per-trader figures. System status shows email,
+SMS, two-step sign-in, the date of the newest file in `storage/backups/` and
+failed admin sign-ins in the last 24 hours.
+
+**Traders page.** Search and filter by status, "no verified contact" or "never
+signed in". Each row shows which contacts are verified (yes/no only, never the
+phone number) and the Terms version and date the trader agreed to. Suspending
+or deactivating asks for confirmation; the reset-code button is disabled when
+there is no verified contact.
+
+**Audit log.** Plain-English action names, the trader's name for account
+actions, and tabs for sign-ins, trader accounts, administrators and incidents.
+
+**Security incidents (breach register).** `/admin/incidents` records personal
+data breaches: what happened, when it was found, the kinds of data involved,
+whether it could harm traders, what was done, and which traders are affected.
+Any administrator can record an incident and update it. Only the owner can
+record when the Data Protection Commissioner was told, close an incident, or
+tell the affected traders. Telling traders needs the owner's password and
+authenticator code. Each trader then sees a notice in BizFlow until they mark
+it as read, and also gets it by email (verified email) or SMS (verified phone).
+The dashboard warns when an incident is more than 24 hours old with no
+Commissioner notification recorded. Incidents cannot be deleted, a closed one
+cannot be changed, and every step goes into the audit log. The written
+procedure is in `docs/breach-response-procedure.md`.
+
+Admin-issued reset codes are sent only to the registered email and expire in
+ten minutes; the administrator never sees or sets the user's password.
+
+Account-support requests accept only a fixed category (no free text), and the
+admin interface exposes only account identity and account activity. Financial
+records are excluded from admin views and are inaccessible to the restricted
+admin database identity.
 
 ### Operations and their charges
 
@@ -249,6 +343,26 @@ earlier posting plan and reminders were removed; the old `users.post_days`,
 
 - **Your data and privacy** page (`/privacy`, linked from sign-up and Profile)
   explains in plain English what is stored and what is never asked for.
+- **Every app page needs sign-in:** each trader page calls `require_auth()`
+  and each admin page `guard()`; background (JSON) calls use
+  `require_auth_json()` and answer 401 or 403 instead. Only the public pages
+  (home, Privacy, Terms, sign-up, sign-in, password reset, account recovery)
+  open without signing in. Apache serves only `index.php`, `sw.js` and
+  `assets/`; program folders, `vendor/`, `composer.json` and any loose
+  `.html`, `.txt`, `.cookies` or `.headers` file in the top folder are refused.
+- **Back to the page you asked for:** opening a protected page while signed
+  out remembers it (GET page visits only); after signing in, and after
+  agreeing to the Terms if needed, the trader is taken there instead of the
+  dashboard. Administrators get the same after password and authenticator
+  code. Only in-app paths are kept (`safe_intended()`), trader sign-in never
+  returns to an admin page and the reverse, and each address is used once.
+- **Terms agreed by every account:** sign-up requires ticking the Terms box.
+  Accounts made before that, or whose agreed version is older than
+  `User::TERMS_VERSION`, are sent by `require_auth()` to `/terms/accept` after
+  signing in and cannot use BizFlow until they agree (or sign out). Agreeing
+  stores the version and time and adds a `terms_accepted` account activity
+  entry. To make everyone agree to new Terms, update the date on `/terms` and
+  `User::TERMS_VERSION`.
 - **Password guessing is paused:** 5 wrong passwords for one email within 15
   minutes pauses sign-in for that email (`app/LoginThrottle.php`, table
   `login_attempts`; only email + time kept, rows older than a day removed).

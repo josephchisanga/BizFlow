@@ -80,6 +80,17 @@ $__nav = [
       <div class="offline-status" id="offline-status" role="status" aria-live="polite" hidden></div>
 
       <main class="app-content" id="main">
+        <?php foreach ($__user ? \App\Models\SecurityNotice::unread((int) $__user['id']) : [] as $__notice): ?>
+          <section class="security-notice" role="alert" aria-labelledby="security-notice-<?= (int) $__notice['id'] ?>">
+            <h2 id="security-notice-<?= (int) $__notice['id'] ?>">Security notice from BizFlow: <?= e($__notice['title']) ?></h2>
+            <p class="security-notice__meta">Sent <?= e(date('j M Y', strtotime((string) $__notice['notified_at']))) ?>. BizFlow will never ask for your PIN or password.</p>
+            <p class="security-notice__body"><?= e((string) $__notice['trader_message']) ?></p>
+            <form method="post" action="<?= e(url('security-notices/' . (int) $__notice['id'] . '/read')) ?>">
+              <?= csrf_field() ?>
+              <button class="btn btn--secondary btn--sm" type="submit">I have read this</button>
+            </form>
+          </section>
+        <?php endforeach; ?>
         <?= $content ?>
       </main>
     </div>

@@ -20,6 +20,7 @@ final class Auth
     {
         // Prevent session fixation.
         session_regenerate_id(true);
+        unset($_SESSION['admin_id'], $_SESSION['admin_mfa_pending']);
         $_SESSION['user_id'] = (int) $user['id'];
         $_SESSION['last_seen'] = time();
         self::$cachedUser = $user;
@@ -64,7 +65,7 @@ final class Auth
         if (self::$cachedUser === null) {
             self::$cachedUser = User::findById((int) $_SESSION['user_id']);
             // If the account vanished (e.g. deleted), clear the stale session.
-            if (self::$cachedUser === null) {
+            if (self::$cachedUser === null || (self::$cachedUser['account_status'] ?? 'active') !== 'active') {
                 self::logout();
             }
         }

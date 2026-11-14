@@ -68,6 +68,9 @@ if (!in_array($method, ['email', 'phone'], true) || !$available[$method]) {
       <p class="auth-card__alt">
         Remembered it? <a href="<?= e(url('login')) ?>">Sign in</a>
       </p>
+      <p class="auth-card__alt">
+        Have a code from support? <a href="<?= e(url('reset-password/support')) ?>">Use your support code</a>
+      </p>
     </div>
   </div>
 </section>

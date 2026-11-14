@@ -55,6 +55,25 @@
       <li>Every form is protected so other websites cannot send things to your account.</li>
     </ul>
 
+    <h2>If your information is ever exposed (a data breach)</h2>
+    <p>
+      A data breach is when someone who should not have your information gets it,
+      or it is lost or changed by mistake. If this happens, BizFlow will:
+    </p>
+    <ul>
+      <li><strong>Stop it</strong> as quickly as possible, for example by locking affected accounts or changing passwords and keys.</li>
+      <li><strong>Write it down</strong> in BizFlow's breach register: what happened, when it was found, what information was involved, and what was done.</li>
+      <li><strong>Tell the Data Protection Commissioner</strong> within 24 hours of finding it, as Zambia's Data Protection Act No. 3 of 2021 requires.</li>
+      <li><strong>Tell you</strong> if your account is affected: a notice in BizFlow when you next sign in, and by email or text message if your email or number is confirmed. It will say what happened, what information was involved, and what you should do.</li>
+    </ul>
+    <p>
+      If Google (email) or Bluepeak (SMS) tells us about a breach on their side that
+      involves BizFlow messages, we follow the same steps. A breach notice will
+      never ask for your PIN or password. If you think someone else has used your
+      account, change your password straight away and use
+      <a href="<?= e(url('account-recovery')) ?>">account help</a>.
+    </p>
+
     <h2>Using BizFlow without internet</h2>
     <p>
       If you add a transaction while offline, it is saved <strong>on your phone</strong>

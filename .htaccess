@@ -21,7 +21,17 @@ Options -Indexes
 
 # Block direct web access to server-side folders and dotfiles.
 RedirectMatch 403 (?i)^/.*/(app|config|database|bin|tests|views|docs|storage|marketing-photos-original)/
-<FilesMatch "(?i)\.(sql|md|ini|log|dist|lock)$">
+# The top-level vendor/ folder (PHP libraries) is private; assets/vendor/
+# (the picture and PDF readers the browser downloads) stays public.
+RedirectMatch 403 (?i)^(?!.*/assets/).*/vendor/
+# Only index.php and the files under assets/ (plus sw.js) are meant for the
+# browser. Loose pages or text files in the top folder (saved test output,
+# cookie or header dumps) are never served, so they cannot leak a session.
+RedirectMatch 403 (?i)^(?!.*/assets/)(/[^/]+)?/[^/]+\.(html?|txt)$
+<FilesMatch "(?i)\.(sql|md|ini|log|dist|lock|cookies|headers)$">
+    Require all denied
+</FilesMatch>
+<FilesMatch "(?i)^composer\.json$">
     Require all denied
 </FilesMatch>
 # Hidden files such as .gitignore and .env.

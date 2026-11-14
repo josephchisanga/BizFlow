@@ -78,7 +78,8 @@ try {
   /* ======================= Pages need sign-in ======================== */
   section('Pages and data need sign-in');
   const anon = new Client();
-  for (const p_ of ['/dashboard', '/transactions', '/transactions/create', '/transactions/upload-photos', '/reports', '/reports/statement', '/reports/profit-loss', '/reports/pdf', '/reports/statement/pdf', '/marketing', '/profile', '/profile/password', '/profile/delete']) {
+  for (const p_ of ['/dashboard', '/transactions', '/transactions/create', '/transactions/upload-photos', '/reports', '/reports/statement', '/reports/profit-loss', '/reports/pdf', '/reports/statement/pdf', '/marketing', '/profile', '/profile/password', '/profile/delete',
+    '/transactions/upload-pdf', '/transactions/import', '/transactions/1/edit', '/reports/profit-loss/pdf', '/terms/accept']) {
     const r = await anon.get(p_);
     check('N' + p_, `Signed out: ${p_} redirects to Log in`, r.status === 302 && loc(r).startsWith('/login'), `${r.status} ${loc(r)}`);
   }
@@ -88,6 +89,29 @@ try {
   }
   const ns = await anon.post('/transactions/sync', { category: 'Deposit', amount: '5' });
   check('N-sync', 'Signed out: sending a transaction is refused (401)', ns.status === 401);
+  for (const p_ of ['/admin', '/admin/users', '/admin/recovery', '/admin/incidents', '/admin/audit', '/admin/settings']) {
+    const r = await anon.get(p_);
+    check('N' + p_, `Signed out: ${p_} redirects to administrator sign-in`, r.status === 302 && loc(r) === '/admin/login', `${r.status} ${loc(r)}`);
+  }
+
+  section('Back to the requested page after sign-in');
+  const pb = new Client();
+  const asked = await pb.get('/reports/statement?month=2026-10');
+  await pb.get('/dashboard/amounts'); // background (JSON) calls do not replace it
+  const pbLogin = await logIn(pb, A);
+  check('P1', 'Signing in after opening a protected page goes back to that page, with its options', asked.status === 302 && pbLogin.status === 302 && loc(pbLogin) === '/reports/statement?month=2026-10', loc(pbLogin));
+  await pb.post('/logout', { _csrf: await pb.token('/dashboard') });
+  const pbAgain = await logIn(pb, A);
+  check('P2', 'The page is used once; a plain sign-in goes to the dashboard', loc(pbAgain) === '/dashboard', loc(pbAgain));
+  const evil = new Client();
+  await evil.get('//evil.example.com/steal');
+  await evil.get('/%2F%2Fevil.example.com');
+  const evilLogin = await logIn(evil, A);
+  check('P3', 'Sign-in never sends anyone to another website', /^\/[a-z]/.test(loc(evilLogin)) && !/evil/.test(evilLogin.headers.get('location') || ''), evilLogin.headers.get('location'));
+  const adminAsk = new Client();
+  await adminAsk.get('/admin/audit');
+  const toTrader = await logIn(adminAsk, A);
+  check('P4', 'A trader sign-in never returns to an administrator page', loc(toTrader) === '/dashboard', loc(toTrader));
 
   /* ===================== One user, other's data ====================== */
   section("A trader cannot reach another trader's data");
@@ -243,10 +267,22 @@ try {
 
   /* ===================== Files and server headers ==================== */
   section('Blocked files and security headers');
-  const blocked = ['/app/Auth.php', '/app/vendor/dompdf/autoload.inc.php', '/config/config.php', '/database/schema.sql', '/bin/setup.php', '/bin/demo-account.json', '/tests/e2e/main.mjs', '/tests/e2e/output/results-main.json', '/README.md', '/docs/phase-9a-test-report.md', '/.htaccess', '/.gitignore', '/marketing-photos-original/README.md', '/views/layout.php', '/assets/img/'];
+  const blocked = ['/app/Auth.php', '/app/vendor/dompdf/autoload.inc.php', '/config/config.php', '/database/schema.sql', '/bin/setup.php', '/bin/demo-account.json', '/tests/e2e/main.mjs', '/tests/e2e/output/results-main.json', '/README.md', '/docs/phase-9a-test-report.md', '/.htaccess', '/.gitignore', '/marketing-photos-original/README.md', '/views/layout.php', '/assets/img/',
+    '/vendor/autoload.php', '/vendor/composer/installed.json', '/composer.json', '/qa-probe.cookies', '/qa-probe.headers', '/qa-probe.html', '/qa-probe.txt'];
+  // Loose files like saved cookie or page dumps must never be served.
+  const probes = ['qa-probe.cookies', 'qa-probe.headers', 'qa-probe.html', 'qa-probe.txt'].map((n) => path.join(APP, n));
+  for (const p_ of probes) fs.writeFileSync(p_, 'bizflow_session=probe');
   const open_ = [];
   for (const f of blocked) { const r = await anon.get(f); if (r.status === 200 && r.body_.length > 0 && !/<title>[^<]*Not found/i.test(r.body_)) open_.push(`${f} ${r.status}`); }
-  check('B1', 'Program code, settings, database layout, tests, notes and folder listings cannot be downloaded', open_.length === 0, open_.join(', '));
+  for (const p_ of probes) fs.rmSync(p_, { force: true });
+  check('B1', 'Program code, settings, database layout, tests, notes, libraries, loose pages or cookie dumps and folder listings cannot be downloaded', open_.length === 0, open_.join(', '));
+  // The browser-side readers and fonts must stay downloadable.
+  const needed = ['/assets/vendor/pdfjs/pdf.min.js', '/assets/vendor/tesseract/tesseract.min.js', '/assets/vendor/tesseract/VERSIONS.txt', '/assets/fonts/OFL.txt', '/sw.js'];
+  const shut = [];
+  for (const f of needed) { const r = await anon.get(f); if (r.status !== 200) shut.push(`${f} ${r.status}`); }
+  check('B1b', 'The picture and PDF readers, fonts and offline helper are still served', shut.length === 0, shut.join(', '));
+  const hc = await anon.get('/api/health');
+  check('B1c', 'The public health check says only whether BizFlow works (no PHP version or error details)', hc.status === 200 && /"status":"ok"/.test(hc.body_) && !/php|version|error|PHP_|\d+\.\d+\.\d+/i.test(hc.body_), hc.body_);
   const hp = await b.get('/dashboard');
   const h = (n) => hp.headers.get(n) || '';
   check('B2', 'Pages tell the browser not to guess file types (nosniff)', /nosniff/i.test(h('x-content-type-options')));
