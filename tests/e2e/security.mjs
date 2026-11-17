@@ -267,7 +267,7 @@ try {
 
   /* ===================== Files and server headers ==================== */
   section('Blocked files and security headers');
-  const blocked = ['/app/Auth.php', '/app/vendor/dompdf/autoload.inc.php', '/config/config.php', '/database/schema.sql', '/bin/setup.php', '/bin/demo-account.json', '/tests/e2e/main.mjs', '/tests/e2e/output/results-main.json', '/README.md', '/docs/phase-9a-test-report.md', '/.htaccess', '/.gitignore', '/marketing-photos-original/README.md', '/views/layout.php', '/assets/img/',
+  const blocked = ['/app/Auth.php', '/app/vendor/dompdf/autoload.inc.php', '/config/config.php', '/database/schema.sql', '/bin/setup.php', '/bin/demo-account.json', '/tests/e2e/main.mjs', '/tests/e2e/output/results-main.json', '/README.md', '/docs/phase-9a-test-report.md', '/.htaccess', '/.gitignore', '/.git/config', '/.git/HEAD', '/marketing-photos-original/README.md', '/views/layout.php', '/assets/img/',
     '/vendor/autoload.php', '/vendor/composer/installed.json', '/composer.json', '/qa-probe.cookies', '/qa-probe.headers', '/qa-probe.html', '/qa-probe.txt'];
   // Loose files like saved cookie or page dumps must never be served.
   const probes = ['qa-probe.cookies', 'qa-probe.headers', 'qa-probe.html', 'qa-probe.txt'].map((n) => path.join(APP, n));

@@ -21,6 +21,8 @@ Options -Indexes
 
 # Block direct web access to server-side folders and dotfiles.
 RedirectMatch 403 (?i)^/.*/(app|config|database|bin|tests|views|docs|storage|marketing-photos-original)/
+# Hidden folders such as .git (the full source code and its history).
+RedirectMatch 403 /\.[^/]+/
 # The top-level vendor/ folder (PHP libraries) is private; assets/vendor/
 # (the picture and PDF readers the browser downloads) stays public.
 RedirectMatch 403 (?i)^(?!.*/assets/).*/vendor/
